@@ -1752,6 +1752,7 @@ function VueCarnetPlongee({ docs }) {
   const normNomKey = (n) => {
     if (!n) return "";
     const words = n.trim()
+      .normalize("NFD").replace(/[̀-ͯ]/g, "") // supprime les accents (ë→e, é→e…)
       .replace(/[,;]/g, " ")
       .replace(/\s+/g, " ")
       .toUpperCase()
