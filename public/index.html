@@ -1592,6 +1592,43 @@ function VueArchive({ docs, onDelete, onEdit, onExportPDF, chantiers, setChantie
 
 
 // ─── VUE PÉNIBILITÉ ──────────────────────────────────────────────────────────
+// ─── REGROUPEMENT DES PLONGEURS ──────────────────────────────────────────────
+// Regroupe les plongées par personne : ignore accents/casse/ordre des mots
+// ("Julien MARAIS" = "MARAIS Julien" ; "Gaël" = "Gael"), et rattache un nom seul
+// ("Garbani") à la personne complète correspondante ("Garbani Paul") si elle est unique.
+function regrouperPlongeurs(items) {
+  const strip = (s) => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const tokens = (n) => strip(n).replace(/[,;]/g," ").replace(/\s+/g," ").toUpperCase().split(" ").filter(Boolean);
+  const fmt = (n) => (n||"").trim().replace(/[,;]/g," ").replace(/\s+/g," ").split(" ").filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  const hasAccent = (s) => /[^\x00-\x7f]/.test(s);
+  const groups = {};
+  items.forEach(p => {
+    const toks = tokens(p.nom);
+    const key = toks.slice().sort().join("|");
+    const f = fmt(p.nom);
+    const g = groups[key] || (groups[key] = { toks, display: f, arr: [] });
+    if (f.length > g.display.length || (f.length === g.display.length && hasAccent(f) && !hasAccent(g.display))) g.display = f;
+    g.arr.push(p);
+  });
+  const list = Object.values(groups);
+  const multi = list.filter(g => g.toks.length > 1);
+  const merged = new Map();
+  list.forEach(g => {
+    let target = g;
+    if (g.toks.length === 1) {
+      const m = multi.filter(x => x.toks.includes(g.toks[0]));
+      if (m.length === 1) target = m[0]; // rattaché seulement si non ambigu
+    }
+    if (!merged.has(target)) merged.set(target, []);
+    merged.get(target).push(...g.arr);
+  });
+  const out = {};
+  merged.forEach((arr, g) => { out[g.display] = (out[g.display] || []).concat(arr); });
+  return out;
+}
+
+
 function VuePenibilite({ docs }) {
   const [expanded, setExpanded] = useState({});
   const plongees = docs.filter(d=>d.type==="securite").flatMap(fiche=>{
@@ -1604,29 +1641,7 @@ function VuePenibilite({ docs }) {
   });
   const total=plongees.length;
   const profMoy=total?(plongees.reduce((s,p)=>s+p.profondeur,0)/total).toFixed(1):"—";
-  // Normalisation : regrouper "Julien MARAIS" et "MARAIS Julien" ensemble
-  const normNomKey2 = (n) => {
-    if (!n) return "";
-    return n.trim().replace(/[,;]/g," ").replace(/\s+/g," ")
-      .toUpperCase().split(" ").filter(Boolean).sort().join("|");
-  };
-  const formatNom2 = (n) => {
-    if (!n) return n;
-    const words = n.trim().replace(/[,;]/g," ").replace(/\s+/g," ")
-      .split(" ").filter(Boolean);
-    return words.map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(" ");
-  };
-  const byNomNorm2={};
-  plongees.forEach(p=>{
-    const key=normNomKey2(p.nom);
-    const fmt2=formatNom2(p.nom);
-    if(!byNomNorm2[key]){byNomNorm2[key]={displayNom:fmt2,arr:[]};}
-    if(fmt2.length > byNomNorm2[key].displayNom.length)
-      byNomNorm2[key].displayNom=fmt2;
-    byNomNorm2[key].arr.push(p);
-  });
-  const byNom={};
-  Object.values(byNomNorm2).forEach(g=>{byNom[g.displayNom]=g.arr;});
+  const byNom = regrouperPlongeurs(plongees);
   const nbAlert=Object.values(byNom).filter(a=>a.length>=60).length;
 
   const exportCSV=()=>{
@@ -1747,42 +1762,7 @@ function VueCarnetPlongee({ docs }) {
       return [{nom:op.equipe.trim(),date:data.date||fiche.date||"—",site:data.site||fiche.chantier||"—",prof,duree:op.duree||"",tpsFond:op.tpsFond||"",p12:op.p12||"",p9:op.p9||"",p6:op.p6||"",p3:op.p3||"",gaz:data.melange||"",methode:data.methode||""}];
     });
   });
-  // Normalisation robuste : trier les mots alphabétiquement
-  // "Julien MARAIS" et "MARAIS Julien" → même clé "JULIEN|MARAIS"
-  const normNomKey = (n) => {
-    if (!n) return "";
-    const words = n.trim()
-      .normalize("NFD").replace(/[̀-ͯ]/g, "") // supprime les accents (ë→e, é→e…)
-      .replace(/[,;]/g, " ")
-      .replace(/\s+/g, " ")
-      .toUpperCase()
-      .split(" ")
-      .filter(Boolean)
-      .sort();
-    return words.join("|");
-  };
-  // Choisir le meilleur nom d'affichage : Prénom NOM (première lettre maj, reste min)
-  // Formater en "Prénom Nom" avec première lettre en majuscule
-  const formatNom = (n) => {
-    if (!n) return n;
-    const words = n.trim().replace(/[,;]/g," ").replace(/\s+/g," ")
-      .split(" ").filter(Boolean);
-    // Première lettre majuscule, reste minuscule pour chaque mot
-    return words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
-  };
-  // Grouper par clé normalisée
-  const byNomNorm={};
-  plongees.forEach(p=>{
-    const key=normNomKey(p.nom);
-    const fmt=formatNom(p.nom);
-    if(!byNomNorm[key]){byNomNorm[key]={displayNom:fmt,plongees:[]};}
-    // Garder le nom le mieux formaté (le plus long = plus d'info)
-    if(fmt.length > byNomNorm[key].displayNom.length)
-      byNomNorm[key].displayNom=fmt;
-    byNomNorm[key].plongees.push(p);
-  });
-  const byNom={};
-  Object.values(byNomNorm).forEach(g=>{byNom[g.displayNom]=g.plongees;});
+  const byNom = regrouperPlongeurs(plongees);
   const divers=Object.keys(byNom).sort();
   const totalMin=(arr)=>arr.reduce((s,p)=>{const d=parseFloat(p.duree);return s+(isNaN(d)?0:d);},0);
   const fmtPaliers=(p)=>{const pts=[];if(p.p12)pts.push("12m:"+p.p12);if(p.p9)pts.push("9m:"+p.p9);if(p.p6)pts.push("6m:"+p.p6);if(p.p3)pts.push("3m:"+p.p3);return pts.length?pts.join(" · "):"—";};
