@@ -41,6 +41,32 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <script>
+// ── MODE TEST ── ouvrir l'appli avec ?test=1 : lit/écrit uniquement les tables documents_test / chantiers_test
+// (copie séparée des données). ?test=0 revient aux données réelles. Valable pour l'onglet en cours seulement.
+(function(){
+  var on = false;
+  try {
+    var q = new URLSearchParams(location.search).get("test");
+    if (q === "1") sessionStorage.setItem("mode_test", "1");
+    if (q === "0") sessionStorage.removeItem("mode_test");
+    on = sessionStorage.getItem("mode_test") === "1";
+  } catch(e) {}
+  window.__TEST__ = on;
+  if (!on) return;
+  // localStorage séparé : les clés "bonna_*" reçoivent le suffixe _test
+  var k = function(x){ return (typeof x === "string" && x.indexOf("bonna_") === 0) ? x + "_test" : x; };
+  var g = Storage.prototype.getItem, st = Storage.prototype.setItem, rm = Storage.prototype.removeItem;
+  Storage.prototype.getItem = function(x){ return g.call(this, k(x)); };
+  Storage.prototype.setItem = function(x, v){ return st.call(this, k(x), v); };
+  Storage.prototype.removeItem = function(x){ return rm.call(this, k(x)); };
+  document.title = "TEST — " + document.title;
+  document.addEventListener("DOMContentLoaded", function(){
+    var b = document.createElement("div");
+    b.textContent = "MODE TEST — données fictives";
+    b.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 2px);right:6px;z-index:99999;background:#c0392b;color:#fff;font:700 10px/1 monospace;padding:4px 8px;border-radius:10px;pointer-events:none;letter-spacing:0.3px";
+    document.body.appendChild(b);
+  });
+})();
 // Configuration chargée dynamiquement depuis /api/config (variables d'environnement Vercel)
 window.__ENV__ = { SUPABASE_URL: "", SUPABASE_KEY: "", READY: false };
 window.__ENV_PROMISE__ = fetch("/api/config")
@@ -210,6 +236,7 @@ const sbFetch = (path, opts={}) => {
   const base = getSupabaseUrl();
   const key = getSupabaseKey();
   const prefer = opts.prefer || "";
+  if (window.__TEST__) path = path.replace(/^\/(documents|chantiers)/, "/$1_test"); // mode test : tables séparées
   const headers = {
     "apikey": key,
     "Authorization": "Bearer " + key,
