@@ -478,7 +478,26 @@ Texte: "${text}"`
 
 // ─── TABLE OPÉRATEURS ─────────────────────────────────────────────────────────
 function OpTable({ ops, onChange }) {
-  const upd = (i,k,v) => { const n=[...ops]; n[i]={...n[i],[k]:v}; onChange(n); };
+  const MAX_OP = Math.max(10, ops.length);
+  // Les lignes OP6..OP10 n'apparaissent que si l'opérateur précédent est renseigné (OP1..OP5 toujours visibles)
+  const filled = o => o && Object.values(o).some(v=>String(v||"").trim()!=="");
+  let lastNamed=-1, lastAny=-1;
+  ops.forEach((o,i)=>{ if(o && String(o.equipe||"").trim()) lastNamed=i; if(filled(o)) lastAny=i; });
+  const visible = Math.min(MAX_OP, Math.max(5, lastNamed+2, lastAny+1));
+  const rows = Array.from({length:visible},(_,i)=>ops[i]||emptyOp());
+  const opChoices = Array.from({length:visible},(_,i)=>"OP"+(i+1));
+  const upd = (i,k,v) => {
+    const n=[...ops];
+    while(n.length<=i) n.push(emptyOp());
+    n[i]={...n[i],[k]:v};
+    onChange(n);
+  };
+  const OpSelect = ({i,k,val}) => (
+    <select value={val||""} onChange={e=>upd(i,k,e.target.value)} style={s.opInput}>
+      <option value="">—</option>
+      {(opChoices.includes(val)||!val?opChoices:[...opChoices,val]).map(o=><option key={o} value={o}>{o}</option>)}
+    </select>
+  );
   return (
     <div>
       <div style={s.tableWrap}>
@@ -487,11 +506,11 @@ function OpTable({ ops, onChange }) {
             {["OP","Équipe / Nom","Interv.","H.imm.","Prof.(m)","Tps fond","12m","9m","6m","3m","H.sortie","Durée"].map(h=><th key={h} style={s.opTh}>{h}</th>)}
           </tr></thead>
           <tbody>
-            {ops.map((op,i)=>(
+            {rows.map((op,i)=>(
               <tr key={i}>
                 <td style={{...s.opTd,...{background:C.blueLight}}}><div style={s.opLabel}>OP{i+1}</div></td>
                 {[["equipe","Nom"],["intervalle",""],["heureImm",""],["prof",""],["tpsFond",""],["p12",""],["p9",""],["p6",""],["p3",""],["sortie",""],["duree",""]].map(([k,ph])=>(
-                  <td key={k} style={s.opTd}><input value={op[k]} onChange={e=>upd(i,k,e.target.value)} placeholder={ph} style={s.opInput} /></td>
+                  <td key={k} style={s.opTd}><input value={op[k]||""} onChange={e=>upd(i,k,e.target.value)} placeholder={ph} style={s.opInput} /></td>
                 ))}
               </tr>
             ))}
@@ -504,11 +523,14 @@ function OpTable({ ops, onChange }) {
             {["OP","Air pr.Début","Air pr.Fin","Air aux.Début","Air aux.Fin","Pres.btl.","Aide Op.","Plg.Secours","Surveillant","COH"].map(h=><th key={h} style={s.opTh}>{h}</th>)}
           </tr></thead>
           <tbody>
-            {ops.map((op,i)=>(
+            {rows.map((op,i)=>(
               <tr key={i}>
                 <td style={{...s.opTd,...{background:C.blueLight}}}><div style={s.opLabel}>OP{i+1}</div></td>
-                {[["airDebut"],["airFin"],["auxDebut"],["auxFin"],["btl"],["aide"],["secours"],["surv"],["coh"]].map(([k])=>(
-                  <td key={k} style={s.opTd}><input value={op[k]} onChange={e=>upd(i,k,e.target.value)} style={s.opInput} /></td>
+                {["airDebut","airFin","auxDebut","auxFin","btl"].map(k=>(
+                  <td key={k} style={s.opTd}><input value={op[k]||""} onChange={e=>upd(i,k,e.target.value)} style={s.opInput} /></td>
+                ))}
+                {["aide","secours","surv","coh"].map(k=>(
+                  <td key={k} style={s.opTd}><OpSelect i={i} k={k} val={op[k]} /></td>
                 ))}
               </tr>
             ))}
@@ -518,7 +540,6 @@ function OpTable({ ops, onChange }) {
     </div>
   );
 }
-
 
 
 
@@ -536,7 +557,7 @@ function VueSecurite({ data, setData, onSave, onUpdate, onExportPDF, editingDocI
     if (d.tempEau) u("tempEau",d.tempEau); if (d.observations) u("observations",d.observations);
     if ((d.operateurs && d.operateurs.length)) {
       const ops = [...data.operateurs];
-      d.operateurs.forEach((op,i)=>{ if(i<5){ if(op.nom) ops[i]={...ops[i],equipe:op.nom}; if(op.heureImmersion) ops[i]={...ops[i],heureImm:op.heureImmersion}; if(op.prof) ops[i]={...ops[i],prof:op.prof}; if(op.tpsFond) ops[i]={...ops[i],tpsFond:op.tpsFond}; }});
+      d.operateurs.forEach((op,i)=>{ if(i<10){ while(ops.length<=i) ops.push(emptyOp()); if(op.nom) ops[i]={...ops[i],equipe:op.nom}; if(op.heureImmersion) ops[i]={...ops[i],heureImm:op.heureImmersion}; if(op.prof) ops[i]={...ops[i],prof:op.prof}; if(op.tpsFond) ops[i]={...ops[i],tpsFond:op.tpsFond}; }});
       u("operateurs",ops);
     }
   };
