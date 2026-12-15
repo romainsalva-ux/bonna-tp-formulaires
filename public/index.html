@@ -185,6 +185,23 @@ const loadImageAsDataURI = (src) => new Promise((resolve) => {
   img.src = src;
 });
 
+// Matériel proposé dans la fiche (copie de la liste "Matériel de plongée" de QualifManager)
+const MAT_CASQUES = [
+  "Kirby Morgan KMB 18 — 14165B",
+  "Kirby Morgan KMB 18 — 14260B",
+  "Kirby Morgan Super lite 27 — 5B134",
+  "Kirby Morgan KMB 28 — 10389",
+  "Kirby Morgan KMB 28 — 21501",
+  "Kirby Morgan KMB 28 — 20050",
+  "Kirby Morgan KMB 37 — K22251",
+  "Facial Guardian FFM DE ZEEMAN — 23070492",
+  "Facial Guardian FFM DE ZEEMAN — 23030243"
+];
+const MAT_TABLEAUX_GAZ = [
+  "Tableau Gaz Marea — DQ-DCS-2-02",
+  "Tableau Gaz Kirby Morgan KMACS-5NS — G125.11",
+  "Aeroflex Twin"
+];
 const emptyOp = () => ({
   equipe:"", intervalle:"", heureImm:"", prof:"", tpsFond:"",
   p12:"", p9:"", p6:"", p3:"", sortie:"", duree:"",
@@ -195,6 +212,7 @@ const emptySecurite = () => ({
   date:"", site:"", semaine:"", plongeeNum:"", methode:"", classe:"",
   melange:"", support:"", etatMer:"", altitude:"", vent:"", houle:"",
   courant:"", visibilite:"", temps:"", tempEau:"", observations:"",
+  casques:[], tableauGaz:"",
   operateurs: Array(5).fill(null).map(emptyOp)
 });
 const emptyNotice = () => ({
@@ -621,6 +639,10 @@ function VueSecurite({ data, setData, onSave, onUpdate, onExportPDF, editingDocI
       </SectionCard>
       <SectionCard title="Équipe — Données de plongée" bodyStyle={{padding:0}}>
         <OpTable ops={data.operateurs} onChange={v=>u("operateurs",v)} />
+      </SectionCard>
+      <SectionCard title="Matériel">
+        <Field label="Casques utilisés"><MultiSelect value={data.casques} onChange={v=>u("casques",v)} options={[...MAT_CASQUES, ...((Array.isArray(data.casques)?data.casques:[]).filter(c=>!MAT_CASQUES.includes(c)))]} /></Field>
+        <Field label="Tableau gaz" style={{marginTop:14}}><Select value={data.tableauGaz||""} onChange={v=>u("tableauGaz",v)} options={data.tableauGaz&&!MAT_TABLEAUX_GAZ.includes(data.tableauGaz)?[...MAT_TABLEAUX_GAZ,data.tableauGaz]:MAT_TABLEAUX_GAZ} /></Field>
       </SectionCard>
       <SectionCard title="Observations">
         <Textarea value={data.observations} onChange={v=>u("observations",v)} placeholder="Observations particulières…" />
@@ -1237,6 +1259,9 @@ function VueArchive({ docs, onDelete, onEdit, onExportPDF, chantiers, setChantie
           +"<table><thead><tr><th>OP</th><th>Équipe</th><th>Interv.</th><th>H.imm.</th><th>Prof.</th><th>Tps fond</th><th>12m</th><th>9m</th><th>6m</th><th>3m</th><th>H.sortie</th><th>Durée</th></tr></thead><tbody>"+ops+"</tbody></table>"
           +"<h2>Pressions &amp; rôles</h2>"
           +"<table><thead><tr><th>OP</th><th>Air pr.D</th><th>Air pr.F</th><th>Aux.D</th><th>Aux.F</th><th>Btl.</th><th>Aide</th><th>Secours</th><th>Surv.</th><th>COH</th></tr></thead><tbody>"+prs+"</tbody></table>"
+          +((data.casques&&data.casques.length)||data.tableauGaz?"<h2>Matériel</h2><div style='border:1px solid #ccc;padding:5px;font-size:9px'>"
+            +((data.casques&&data.casques.length)?"<div><b>Casques :</b> "+data.casques.join(" ; ")+"</div>":"")
+            +(data.tableauGaz?"<div><b>Tableau gaz :</b> "+data.tableauGaz+"</div>":"")+"</div>":"")
           +(data.observations?"<h2>Observations</h2><div style='border:1px solid #ccc;padding:5px;font-size:9px'>"+data.observations+"</div>":"");
 
       // ── NOTICE DE POSTE ──
@@ -2217,7 +2242,7 @@ function App() {
       const labs=opLabels(data.operateurs||[]);
       const ops=(data.operateurs||[]).map((op,i)=>"<tr><td>OP"+labs[i]+"</td><td>"+(op.equipe||"")+"</td><td>"+(op.intervalle||"")+"</td><td>"+(op.heureImm||"")+"</td><td>"+(op.prof||"")+"</td><td>"+(op.tpsFond||"")+"</td><td>"+(op.p12||"")+"</td><td>"+(op.p9||"")+"</td><td>"+(op.p6||"")+"</td><td>"+(op.p3||"")+"</td><td>"+(op.sortie||"")+"</td><td>"+(op.duree||"")+"</td></tr>").join("");
       const prs=(data.operateurs||[]).map((op,i)=>"<tr><td>OP"+labs[i]+"</td><td>"+(op.airDebut||"")+"</td><td>"+(op.airFin||"")+"</td><td>"+(op.auxDebut||"")+"</td><td>"+(op.auxFin||"")+"</td><td>"+(op.btl||"")+"</td><td>"+(op.aide||"")+"</td><td>"+(op.secours||"")+"</td><td>"+(op.surv||"")+"</td><td>"+(op.coh||"")+"</td></tr>").join("");
-      body="<h1>FICHE DE SÉCURITÉ</h1><div class='g2'><div class='f'><b>Date :</b><span>"+(data.date||"")+"</span></div><div class='f'><b>Site :</b><span>"+(data.site||"")+"</span></div><div class='f'><b>Méthode :</b><span>"+(data.methode||"")+"</span></div><div class='f'><b>Classe :</b><span>"+(data.classe||"")+"</span></div><div class='f'><b>Mélange :</b><span>"+(data.melange||"")+"</span></div><div class='f'><b>État mer :</b><span>"+(data.etatMer||"")+"</span></div><div class='f'><b>Vent :</b><span>"+(data.vent||"")+" Bf</span></div><div class='f'><b>T° eau :</b><span>"+(data.tempEau||"")+" °C</span></div></div><h2>Équipe</h2><table><thead><tr><th>OP</th><th>Équipe</th><th>Interv.</th><th>H.imm.</th><th>Prof.</th><th>Tps fond</th><th>12m</th><th>9m</th><th>6m</th><th>3m</th><th>H.sortie</th><th>Durée</th></tr></thead><tbody>"+ops+"</tbody></table><h2>Pressions &amp; rôles</h2><table><thead><tr><th>OP</th><th>Air pr.D</th><th>Air pr.F</th><th>Aux.D</th><th>Aux.F</th><th>Btl.</th><th>Aide</th><th>Secours</th><th>Surv.</th><th>COH</th></tr></thead><tbody>"+prs+"</tbody></table><h2>Observations</h2><div style='border:1px solid #ccc;min-height:40px;padding:6px'>"+(data.observations||"")+"</div>";
+      body="<h1>FICHE DE SÉCURITÉ</h1><div class='g2'><div class='f'><b>Date :</b><span>"+(data.date||"")+"</span></div><div class='f'><b>Site :</b><span>"+(data.site||"")+"</span></div><div class='f'><b>Méthode :</b><span>"+(data.methode||"")+"</span></div><div class='f'><b>Classe :</b><span>"+(data.classe||"")+"</span></div><div class='f'><b>Mélange :</b><span>"+(data.melange||"")+"</span></div><div class='f'><b>État mer :</b><span>"+(data.etatMer||"")+"</span></div><div class='f'><b>Vent :</b><span>"+(data.vent||"")+" Bf</span></div><div class='f'><b>T° eau :</b><span>"+(data.tempEau||"")+" °C</span></div></div><h2>Équipe</h2><table><thead><tr><th>OP</th><th>Équipe</th><th>Interv.</th><th>H.imm.</th><th>Prof.</th><th>Tps fond</th><th>12m</th><th>9m</th><th>6m</th><th>3m</th><th>H.sortie</th><th>Durée</th></tr></thead><tbody>"+ops+"</tbody></table><h2>Pressions &amp; rôles</h2><table><thead><tr><th>OP</th><th>Air pr.D</th><th>Air pr.F</th><th>Aux.D</th><th>Aux.F</th><th>Btl.</th><th>Aide</th><th>Secours</th><th>Surv.</th><th>COH</th></tr></thead><tbody>"+prs+"</tbody></table><h2>Matériel</h2><div style='border:1px solid #ccc;padding:6px'><div><b>Casques :</b> "+((data.casques||[]).join(" ; "))+"</div><div><b>Tableau gaz :</b> "+(data.tableauGaz||"")+"</div></div><h2>Observations</h2><div style='border:1px solid #ccc;min-height:40px;padding:6px'>"+(data.observations||"")+"</div>";
     }else if(type==="notice"){
       const sr=data.sigResponsable?"<img src='"+data.sigResponsable+"' style='height:50px;display:block;border:1px solid #ccc;margin-top:3px'/>":" <div style='height:50px;border:1px solid #ccc;margin-top:3px;background:#fafafa'></div>";
       const ss=data.sigSalarie?"<img src='"+data.sigSalarie+"' style='height:50px;display:block;border:1px solid #ccc;margin-top:3px'/>":"<div style='height:50px;border:1px solid #ccc;margin-top:3px;background:#fafafa'></div>";
