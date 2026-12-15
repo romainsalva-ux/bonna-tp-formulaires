@@ -1658,7 +1658,10 @@ function regrouperPlongeurs(items) {
 
 function VuePenibilite({ docs }) {
   const [expanded, setExpanded] = useState({});
-  const plongees = docs.filter(d=>d.type==="securite").flatMap(fiche=>{
+  // Compteur remis à zéro chaque 1er janvier : la pénibilité (C2P) se décompte par année civile
+  const anneeCourante = String(new Date().getFullYear());
+  const [annee, setAnnee] = useState(anneeCourante);
+  const toutes = docs.filter(d=>d.type==="securite").flatMap(fiche=>{
     const data=fiche.data||{};
     return (data.operateurs||[]).flatMap(op=>{
       const prof=parseFloat(op.prof);
@@ -1666,6 +1669,8 @@ function VuePenibilite({ docs }) {
       return [{nom:op.equipe,profondeur:prof,tpsFond:parseFloat(op.tpsFond)||null,duree:parseFloat(op.duree)||null,date:data.date||fiche.date||"—",site:data.site||fiche.chantier||"—",methode:data.methode||""}];
     });
   });
+  const anneesDispo = Array.from(new Set([anneeCourante, ...toutes.map(p=>String(p.date).slice(0,4)).filter(y=>/^\d{4}$/.test(y))])).sort().reverse();
+  const plongees = toutes.filter(p=>String(p.date).slice(0,4)===annee);
   const total=plongees.length;
   const profMoy=total?(plongees.reduce((s,p)=>s+p.profondeur,0)/total).toFixed(1):"—";
   const byNom = regrouperPlongeurs(plongees);
@@ -1676,7 +1681,7 @@ function VuePenibilite({ docs }) {
     const XLSX=window.XLSX_LIB;
     if(XLSX){
       const wb=XLSX.utils.book_new();
-      const rows1=[["BONNA TP — PÉNIBILITÉ"],["Exporté le : "+new Date().toLocaleDateString("fr-FR")],[],
+      const rows1=[["BONNA TP — PÉNIBILITÉ "+annee],["Exporté le : "+new Date().toLocaleDateString("fr-FR")],[],
         ["N°","Nom","Date","Site","Prof (m)","Tps fond (min)","Durée (min)","Méthode"],
         ...plongees.map((p,i)=>[i+1,p.nom,p.date,p.site,p.profondeur,p.tpsFond||"",p.duree||"",p.methode||""]),
         [],["TOTAL :",total]];
@@ -1689,14 +1694,14 @@ function VuePenibilite({ docs }) {
         })];
       const ws2=XLSX.utils.aoa_to_sheet(rows2);
       XLSX.utils.book_append_sheet(wb,ws2,"Synthèse");
-      XLSX.writeFile(wb,"Penibilite_BONNATP_"+new Date().toISOString().slice(0,10)+".xlsx");
+      XLSX.writeFile(wb,"Penibilite_BONNATP_"+annee+"_"+new Date().toISOString().slice(0,10)+".xlsx");
     } else {
       let csv="\uFEFF";
       csv+="Nom;Profondeur;Tps fond;Durée;Date;Site;Méthode\n";
       plongees.forEach(p=>{csv+=p.nom+";"+p.profondeur+";"+(p.tpsFond||"")+";"+(p.duree||"")+";"+p.date+";"+p.site+";"+(p.methode||"")+"\n";});
       const a=document.createElement("a");
       a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
-      a.download="Penibilite_"+new Date().toISOString().slice(0,10)+".csv";
+      a.download="Penibilite_"+annee+"_"+new Date().toISOString().slice(0,10)+".csv";
       document.body.appendChild(a);a.click();document.body.removeChild(a);
     }
   };
@@ -1705,7 +1710,14 @@ function VuePenibilite({ docs }) {
     <div style={s.view}>
       <div style={s.infoBanner}>
         <strong>Facteur C2P — Travaux subaquatiques</strong><br/>
-        Seuil : 60 plongées/an à profondeur ≥ 12 m (décret n°2015-1888).
+        Seuil : 60 plongées/an à profondeur ≥ 12 m (décret n°2015-1888).<br/>
+        Le compteur repart à zéro chaque 1er janvier (décompte par année civile).
+        <div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}>
+          <span style={{fontSize:12,fontWeight:700}}>Année :</span>
+          <select value={annee} onChange={e=>setAnnee(e.target.value)} style={{padding:"4px 8px",borderRadius:6,border:"1px solid "+C.grayLight,fontFamily:"inherit",fontSize:13}}>
+            {anneesDispo.map(y=><option key={y} value={y}>{y}{y===anneeCourante?" (en cours)":""}</option>)}
+          </select>
+        </div>
       </div>
       <div style={s.statGrid}>
         {[[total,"Total plongées >12m",C.accent],[Object.keys(byNom).length,"Plongeurs",C.blueMid],[total?profMoy+"m":"—","Prof. moyenne",C.success],[nbAlert,"Seuil atteint",C.danger]].map(([v,l,color],i)=>(
@@ -1718,7 +1730,7 @@ function VuePenibilite({ docs }) {
       {total===0?(
         <div style={{textAlign:"center",padding:"28px 20px",color:C.gray}}>
           <div style={{fontSize:36,marginBottom:8}}>🤿</div>
-          Aucune plongée &gt; 12m. Sauvegardez des Fiches de Sécurité.
+          Aucune plongée ≥ 12 m en {annee}. Sauvegardez des Fiches de Sécurité.
         </div>
       ):Object.entries(byNom).sort((a,b)=>b[1].length-a[1].length).map(([nom,arr])=>{
         const nb=arr.length,pct=Math.min((nb/60)*100,100);
