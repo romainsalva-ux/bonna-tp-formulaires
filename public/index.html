@@ -354,7 +354,9 @@ function Field({ label, children, style }) {
   return <div style={{...s.fieldRow,...style}}><label style={s.label}>{label}</label>{children}</div>;
 }
 function Input({ value, onChange, type="text", placeholder="" }) {
-  return <input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} style={s.input} />;
+  // iOS Safari : un champ date vide déborde du cadre sans ces réglages
+  const dateFix = type==="date" ? {minWidth:0, maxWidth:"100%", WebkitAppearance:"none", appearance:"none", textAlign:"left", height:38} : null;
+  return <input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} style={dateFix?{...s.input,...dateFix}:s.input} />;
 }
 function Select({ value, onChange, options, placeholder="Sélectionner..." }) {
   return (
