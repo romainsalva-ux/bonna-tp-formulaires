@@ -476,16 +476,25 @@ Texte: "${text}"`
   );
 }
 
+// Numérotation OP par personne : une même personne saisie sur plusieurs lignes (2e plongée) garde le même numéro OP
+function opLabels(ops){
+  const norm=n=>String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+  const seen={}; let c=0;
+  return (ops||[]).map(o=>{ const k=norm(o&&o.equipe); if(k){ if(!seen[k]) seen[k]=++c; return seen[k]; } return ++c; });
+}
+
 // ─── TABLE OPÉRATEURS ─────────────────────────────────────────────────────────
 function OpTable({ ops, onChange }) {
-  const MAX_OP = Math.max(10, ops.length);
+  const MAX_OP = Math.max(20, ops.length);
   // Les lignes OP6..OP10 n'apparaissent que si l'opérateur précédent est renseigné (OP1..OP5 toujours visibles)
   const filled = o => o && Object.values(o).some(v=>String(v||"").trim()!=="");
   let lastNamed=-1, lastAny=-1;
   ops.forEach((o,i)=>{ if(o && String(o.equipe||"").trim()) lastNamed=i; if(filled(o)) lastAny=i; });
   const visible = Math.min(MAX_OP, Math.max(5, lastNamed+2, lastAny+1));
   const rows = Array.from({length:visible},(_,i)=>ops[i]||emptyOp());
-  const opChoices = Array.from({length:visible},(_,i)=>"OP"+(i+1));
+  const labs = opLabels(rows);
+  const maxLab = Math.max(5, ...labs);
+  const opChoices = Array.from({length:maxLab},(_,i)=>"OP"+(i+1));
   const upd = (i,k,v) => {
     const n=[...ops];
     while(n.length<=i) n.push(emptyOp());
@@ -508,7 +517,7 @@ function OpTable({ ops, onChange }) {
           <tbody>
             {rows.map((op,i)=>(
               <tr key={i}>
-                <td style={{...s.opTd,...{background:C.blueLight}}}><div style={s.opLabel}>OP{i+1}</div></td>
+                <td style={{...s.opTd,...{background:C.blueLight}}}><div style={s.opLabel}>OP{labs[i]}</div></td>
                 {[["equipe","Nom"],["intervalle",""],["heureImm",""],["prof",""],["tpsFond",""],["p12",""],["p9",""],["p6",""],["p3",""],["sortie",""],["duree",""]].map(([k,ph])=>(
                   <td key={k} style={s.opTd}><input value={op[k]||""} onChange={e=>upd(i,k,e.target.value)} placeholder={ph} style={s.opInput} /></td>
                 ))}
@@ -525,7 +534,7 @@ function OpTable({ ops, onChange }) {
           <tbody>
             {rows.map((op,i)=>(
               <tr key={i}>
-                <td style={{...s.opTd,...{background:C.blueLight}}}><div style={s.opLabel}>OP{i+1}</div></td>
+                <td style={{...s.opTd,...{background:C.blueLight}}}><div style={s.opLabel}>OP{labs[i]}</div></td>
                 {["airDebut","airFin","auxDebut","auxFin","btl"].map(k=>(
                   <td key={k} style={s.opTd}><input value={op[k]||""} onChange={e=>upd(i,k,e.target.value)} style={s.opInput} /></td>
                 ))}
@@ -1196,13 +1205,14 @@ function VueArchive({ docs, onDelete, onEdit, onExportPDF, chantiers, setChantie
 
       // ── FICHE DE SÉCURITÉ ──
       if (doc.type === "securite") {
+        const labs=opLabels(data.operateurs||[]);
         const ops=(data.operateurs||[]).map((op,j)=>
-          "<tr><td>OP"+(j+1)+"</td><td>"+(op.equipe||"")+"</td><td>"+(op.intervalle||"")+"</td><td>"+(op.heureImm||"")+"</td>"
+          "<tr><td>OP"+labs[j]+"</td><td>"+(op.equipe||"")+"</td><td>"+(op.intervalle||"")+"</td><td>"+(op.heureImm||"")+"</td>"
           +"<td>"+(op.prof||"")+"</td><td>"+(op.tpsFond||"")+"</td>"
           +"<td>"+(op.p12||"")+"</td><td>"+(op.p9||"")+"</td><td>"+(op.p6||"")+"</td><td>"+(op.p3||"")+"</td>"
           +"<td>"+(op.sortie||"")+"</td><td>"+(op.duree||"")+"</td></tr>").join("");
         const prs=(data.operateurs||[]).map((op,j)=>
-          "<tr><td>OP"+(j+1)+"</td><td>"+(op.airDebut||"")+"</td><td>"+(op.airFin||"")+"</td>"
+          "<tr><td>OP"+labs[j]+"</td><td>"+(op.airDebut||"")+"</td><td>"+(op.airFin||"")+"</td>"
           +"<td>"+(op.auxDebut||"")+"</td><td>"+(op.auxFin||"")+"</td><td>"+(op.btl||"")+"</td>"
           +"<td>"+(op.aide||"")+"</td><td>"+(op.secours||"")+"</td><td>"+(op.surv||"")+"</td><td>"+(op.coh||"")+"</td></tr>").join("");
         body = "<div class='g2'>"
@@ -2204,8 +2214,9 @@ function App() {
     const css="body{font-family:Arial,sans-serif;font-size:11px;padding:15px;margin:0}h1{font-size:14px;text-align:center;border-bottom:2px solid #1a3a6e;padding-bottom:5px;color:#1a3a6e;margin-bottom:8px}h2{font-size:11px;background:#1a3a6e;color:#fff;padding:5px 9px;margin:10px 0 5px}table{width:100%;border-collapse:collapse;margin-bottom:9px}th{background:#e8eef8;font-size:9px;padding:4px 6px;border:1px solid #ccc;text-align:left}td{border:1px solid #ccc;padding:4px 6px;font-size:10px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.f{display:flex;margin-bottom:4px;gap:6px;font-size:11px}.f b{min-width:130px;flex-shrink:0}.f span{border-bottom:1px solid #bbb;flex:1;padding-left:3px}.logo{display:flex;align-items:center;gap:9px;margin-bottom:8px}.logo-box{background:#e85d1a;color:#fff;font-weight:bold;padding:3px 9px;font-size:12px}.note{background:#e8eef8;border-left:3px solid #2356a8;padding:6px 9px;font-size:10px;margin-top:8px}.page-break{page-break-before:always}.chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-bottom:6px}.chk{font-size:9px;line-height:1.4}.risk-illustration{width:100%;display:block;border:1px solid #ccc;margin:6px 0 10px}@media print{@page{margin:10mm}}";
     let body="";
     if(type==="securite"){
-      const ops=(data.operateurs||[]).map((op,i)=>"<tr><td>OP"+(i+1)+"</td><td>"+(op.equipe||"")+"</td><td>"+(op.intervalle||"")+"</td><td>"+(op.heureImm||"")+"</td><td>"+(op.prof||"")+"</td><td>"+(op.tpsFond||"")+"</td><td>"+(op.p12||"")+"</td><td>"+(op.p9||"")+"</td><td>"+(op.p6||"")+"</td><td>"+(op.p3||"")+"</td><td>"+(op.sortie||"")+"</td><td>"+(op.duree||"")+"</td></tr>").join("");
-      const prs=(data.operateurs||[]).map((op,i)=>"<tr><td>OP"+(i+1)+"</td><td>"+(op.airDebut||"")+"</td><td>"+(op.airFin||"")+"</td><td>"+(op.auxDebut||"")+"</td><td>"+(op.auxFin||"")+"</td><td>"+(op.btl||"")+"</td><td>"+(op.aide||"")+"</td><td>"+(op.secours||"")+"</td><td>"+(op.surv||"")+"</td><td>"+(op.coh||"")+"</td></tr>").join("");
+      const labs=opLabels(data.operateurs||[]);
+      const ops=(data.operateurs||[]).map((op,i)=>"<tr><td>OP"+labs[i]+"</td><td>"+(op.equipe||"")+"</td><td>"+(op.intervalle||"")+"</td><td>"+(op.heureImm||"")+"</td><td>"+(op.prof||"")+"</td><td>"+(op.tpsFond||"")+"</td><td>"+(op.p12||"")+"</td><td>"+(op.p9||"")+"</td><td>"+(op.p6||"")+"</td><td>"+(op.p3||"")+"</td><td>"+(op.sortie||"")+"</td><td>"+(op.duree||"")+"</td></tr>").join("");
+      const prs=(data.operateurs||[]).map((op,i)=>"<tr><td>OP"+labs[i]+"</td><td>"+(op.airDebut||"")+"</td><td>"+(op.airFin||"")+"</td><td>"+(op.auxDebut||"")+"</td><td>"+(op.auxFin||"")+"</td><td>"+(op.btl||"")+"</td><td>"+(op.aide||"")+"</td><td>"+(op.secours||"")+"</td><td>"+(op.surv||"")+"</td><td>"+(op.coh||"")+"</td></tr>").join("");
       body="<h1>FICHE DE SÉCURITÉ</h1><div class='g2'><div class='f'><b>Date :</b><span>"+(data.date||"")+"</span></div><div class='f'><b>Site :</b><span>"+(data.site||"")+"</span></div><div class='f'><b>Méthode :</b><span>"+(data.methode||"")+"</span></div><div class='f'><b>Classe :</b><span>"+(data.classe||"")+"</span></div><div class='f'><b>Mélange :</b><span>"+(data.melange||"")+"</span></div><div class='f'><b>État mer :</b><span>"+(data.etatMer||"")+"</span></div><div class='f'><b>Vent :</b><span>"+(data.vent||"")+" Bf</span></div><div class='f'><b>T° eau :</b><span>"+(data.tempEau||"")+" °C</span></div></div><h2>Équipe</h2><table><thead><tr><th>OP</th><th>Équipe</th><th>Interv.</th><th>H.imm.</th><th>Prof.</th><th>Tps fond</th><th>12m</th><th>9m</th><th>6m</th><th>3m</th><th>H.sortie</th><th>Durée</th></tr></thead><tbody>"+ops+"</tbody></table><h2>Pressions &amp; rôles</h2><table><thead><tr><th>OP</th><th>Air pr.D</th><th>Air pr.F</th><th>Aux.D</th><th>Aux.F</th><th>Btl.</th><th>Aide</th><th>Secours</th><th>Surv.</th><th>COH</th></tr></thead><tbody>"+prs+"</tbody></table><h2>Observations</h2><div style='border:1px solid #ccc;min-height:40px;padding:6px'>"+(data.observations||"")+"</div>";
     }else if(type==="notice"){
       const sr=data.sigResponsable?"<img src='"+data.sigResponsable+"' style='height:50px;display:block;border:1px solid #ccc;margin-top:3px'/>":" <div style='height:50px;border:1px solid #ccc;margin-top:3px;background:#fafafa'></div>";
