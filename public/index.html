@@ -1856,6 +1856,72 @@ function VuePenibilite({ docs }) {
   );
 }
 
+// ─── VUE STATISTIQUES MATÉRIEL ───────────────────────────────────────────────
+function VueMateriel({ docs }) {
+  const anneeCourante = String(new Date().getFullYear());
+  const [annee, setAnnee] = useState("all");
+  const fiches = docs.filter(d=>d.type==="securite").map(d=>({data:d.data||{},date:(d.data&&d.data.date)||d.date||""}));
+  const annees = Array.from(new Set([anneeCourante, ...fiches.map(f=>String(f.date).slice(0,4)).filter(y=>/^\d{4}$/.test(y))])).sort().reverse();
+  const sel = fiches.filter(f=>annee==="all"||String(f.date).slice(0,4)===annee);
+  const compter = (liste, getter) => {
+    const m = {};
+    liste.forEach(f=>{
+      const items = getter(f.data);
+      Array.from(new Set(items)).forEach(n=>{
+        if(!n) return;
+        if(!m[n]) m[n]={nb:0,last:""};
+        m[n].nb++;
+        if(String(f.date)>m[n].last) m[n].last=String(f.date);
+      });
+    });
+    return m;
+  };
+  const casques = compter(sel, d=>Array.isArray(d.casques)?d.casques:[]);
+  const gaz = compter(sel, d=>d.tableauGaz?[d.tableauGaz]:[]);
+  const lignes = (ref, m) => {
+    const noms = Array.from(new Set([...ref, ...Object.keys(m)]));
+    return noms.map(n=>({nom:n,nb:(m[n]||{}).nb||0,last:(m[n]||{}).last||""})).sort((a,b)=>b.nb-a.nb||a.nom.localeCompare(b.nom));
+  };
+  const Tableau = ({titre, rows}) => (
+    <div style={{...s.card,marginBottom:12}}>
+      <div style={{padding:"10px 12px",fontWeight:700,fontSize:14,borderBottom:"1px solid "+C.grayLight}}>{titre}</div>
+      <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+        <thead><tr style={{background:C.blueLight,color:C.blueMid}}>
+          <th style={{textAlign:"left",padding:"6px 10px"}}>Matériel</th>
+          <th style={{textAlign:"center",padding:"6px 6px",width:70}}>Utilisé</th>
+          <th style={{textAlign:"right",padding:"6px 10px",width:90}}>Dernier usage</th>
+        </tr></thead>
+        <tbody>
+          {rows.map(r=>(
+            <tr key={r.nom} style={{borderTop:"1px solid "+C.grayLight}}>
+              <td style={{padding:"7px 10px"}}>{r.nom}</td>
+              <td style={{textAlign:"center",padding:"7px 6px",fontFamily:"monospace",fontWeight:700,color:r.nb?C.text:C.gray}}>{r.nb} fois</td>
+              <td style={{textAlign:"right",padding:"7px 10px",fontFamily:"monospace",fontSize:11,color:C.gray}}>{r.last?r.last.split("-").reverse().join("/"):"—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  return (
+    <div style={s.view}>
+      <div style={s.infoBanner}>
+        <strong>Statistiques matériel</strong><br/>
+        Nombre de fiches de sécurité où chaque casque / tableau gaz a été utilisé.
+        <div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}>
+          <span style={{fontSize:12,fontWeight:700}}>Période :</span>
+          <select value={annee} onChange={e=>setAnnee(e.target.value)} style={{padding:"4px 8px",borderRadius:6,border:"1px solid "+C.grayLight,fontFamily:"inherit",fontSize:13}}>
+            <option value="all">Toutes les années</option>
+            {annees.map(y=><option key={y} value={y}>{y}</option>)}
+          </select>
+        </div>
+      </div>
+      <Tableau titre="🪖 Casques" rows={lignes(MAT_CASQUES, casques)} />
+      <Tableau titre="🎛️ Tableaux gaz" rows={lignes(MAT_TABLEAUX_GAZ, gaz)} />
+    </div>
+  );
+}
+
 // ─── VUE CARNET PLONGÉE ──────────────────────────────────────────────────────
 function VueCarnetPlongee({ docs }) {
   const [openDiver,setOpenDiver]=useState(null);
@@ -2338,7 +2404,7 @@ function App() {
     }
   };
 
-  const tabs=[{id:"securite",num:"FO-SEC",label:"Fiche Sécurité"},{id:"notice",num:"035_QSE",label:"Notice Poste"},{id:"accueil",num:"043_QSE",label:"Accueil QSE"},{id:"archive",num:"ARCHIVE",label:"Documents"},{id:"penibilite",num:"C2P",label:"Pénibilité"},{id:"carnet",num:"CARNET",label:"Carnet Plongée"}];
+  const tabs=[{id:"securite",num:"FO-SEC",label:"Fiche Sécurité"},{id:"notice",num:"035_QSE",label:"Notice Poste"},{id:"accueil",num:"043_QSE",label:"Accueil QSE"},{id:"archive",num:"ARCHIVE",label:"Documents"},{id:"penibilite",num:"C2P",label:"Pénibilité"},{id:"carnet",num:"CARNET",label:"Carnet Plongée"},{id:"materiel",num:"STATS",label:"Matériel"}];
 
   return (
     <div style={s.app}>
@@ -2369,6 +2435,7 @@ function App() {
       {tab==="archive"&&<VueArchive docs={docs} onDelete={deleteDoc} onEdit={editDoc} onExportPDF={(doc)=>genPDF(doc.type,doc.data)} chantiers={chantiers} setChantiers={setChantiers} onRefresh={fetchDocs}/>}
       {tab==="penibilite"&&<VuePenibilite docs={docs}/>}
       {tab==="carnet"&&<VueCarnetPlongee docs={docs}/>}
+      {tab==="materiel"&&<VueMateriel docs={docs}/>}
       <Toast message={toast}/>
     </div>
   );
