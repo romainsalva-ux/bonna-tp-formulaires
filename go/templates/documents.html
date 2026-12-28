@@ -1,0 +1,32 @@
+{{define "fiche"}}<div class="fiche"><input type="checkbox" name="id" value="{{.ID}}" aria-label="Sélectionner {{.Libelle}} {{.Nom}} {{.Date}}">
+<div class="carte-doc"><span class="icone {{.Type}}">{{.Icone}}</span><div class="titre"><b>{{.Libelle}}{{with .Nom}} — {{.}}{{end}}</b><small>{{.Chantier}} · {{.Date}}</small></div>
+<div class="boutons"><button type="button" title="Déplacer" data-ouvre="deplacer" data-id="{{.ID}}" data-chantier="{{.Chantier}}" data-titre="{{.Libelle}}{{with .Nom}} — {{.}}{{end}}">📁</button>
+<a title="Modifier" href="/{{.Type}}?edition={{.ID}}&amp;charger=1">✏️</a>
+<a title="PDF" href="/imprimer?id={{.ID}}" target="_blank">📄</a>
+<button type="button" title="Supprimer" data-ouvre="supprimer" data-id="{{.ID}}" data-titre="{{.Libelle}}{{with .Nom}} — {{.}}{{end}}">🗑</button></div></div></div>{{end}}
+
+{{define "selection"}}<form action="/imprimer" target="_blank" id="selection"><div class="barre-selection"><label><input type="checkbox" data-tout> <span>Tout sélectionner</span></label><button class="btn accent" hidden>📄 Exporter en PDF</button></div>
+{{range .}}{{template "fiche" .}}{{end}}</form>{{end}}
+
+{{define "contenu"}}{{$r := .Retour}}
+<div class="titre-page"><h1>{{if .Ouvert}}<a href="/documents" aria-label="Retour">←</a> 📁 {{.Ouvert}}{{else}}Documents{{end}}</h1>
+{{if not .Ouvert}}{{if eq .Vue "liste"}}<a class="btn-petit" href="/documents">📁 Chantiers</a>{{else}}<a class="btn-petit" href="/documents?vue=liste">📋 Liste</a>{{end}}{{end}}</div>
+
+{{if or .Ouvert (eq .Vue "liste")}}
+<div class="filtres">{{$a := .Actif}}{{range .Filtres}}<a href="{{.Valeur}}"{{if eq .Valeur $a}} class="actif"{{end}}>{{.Libelle}}</a>{{end}}</div>
+{{if .Liste}}{{template "selection" .Liste}}{{else}}<div class="vide"><div class="grand">📄</div><p>Aucun document{{if .Ouvert}} dans ce dossier{{end}}.</p></div>{{end}}
+{{else}}
+<details class="nouveau-dossier" id="nouveau-dossier"><summary>＋ Créer un dossier chantier</summary><form method="post" action="/chantiers"><input type="hidden" name="retour" value="{{$r}}"><label class="champ"><span>Nom du chantier</span><input name="nom" required placeholder="Ex : Port de Bordeaux…" autocomplete="off"></label><button class="btn primaire">Créer</button></form></details>
+{{if not (or .Dossiers .Liste)}}<div class="vide"><div class="grand">📂</div><p>Aucun document. Créez un dossier chantier pour commencer.</p></div>{{end}}
+{{range .Dossiers}}<div class="carte dossier"><div class="dossier-entete"><a href="/documents?dossier={{.Nom}}"><span class="icone">📁</span><span class="titre"><b>{{.Nom}}</b><small>{{len .Docs}} document{{if ne (len .Docs) 1}}s{{end}}</small></span></a>
+<div class="boutons"><button type="button" title="Renommer le dossier" data-ouvre="renommer" data-ancien="{{.Nom}}" data-nom="{{.Nom}}">✏️</button><button type="button" title="Supprimer le dossier" data-ouvre="supprimer-dossier" data-nom="{{.Nom}}" data-titre="{{.Nom}}">🗑</button></div></div>
+{{if .Docs}}<ul>{{range .Recents}}<li><span>{{.Icone}} {{.Libelle}}{{with .Nom}} — {{.}}{{end}}</span><small>{{.Date}}</small></li>{{end}}{{with .Autres}}<li class="autres">+{{.}} autre{{if gt . 1}}s{{end}}</li>{{end}}</ul>{{end}}</div>
+{{end}}
+{{if .Liste}}<h3 class="sans-dossier">Sans dossier ({{len .Liste}})</h3>{{template "selection" .Liste}}{{end}}
+{{end}}
+
+<dialog id="renommer"><form method="post" action="/chantiers/renommer"><h3>✏️ Renommer le dossier</h3><input type="hidden" name="retour" value="{{$r}}"><input type="hidden" name="ancien"><label class="champ"><span>Nouveau nom</span><input name="nom" required autocomplete="off"></label><div class="dialog-actions"><button type="button" class="btn secondaire" data-ferme>Annuler</button><button class="btn primaire">Renommer</button></div></form></dialog>
+<dialog id="supprimer-dossier"><form method="post" action="/chantiers/supprimer"><h3>Supprimer le dossier ?</h3><p><b data-titre></b><br>Les documents ne seront pas supprimés.</p><input type="hidden" name="retour" value="{{$r}}"><input type="hidden" name="nom"><div class="dialog-actions"><button type="button" class="btn secondaire" data-ferme>Annuler</button><button class="btn rouge">🗑 Supprimer</button></div></form></dialog>
+<dialog id="supprimer"><form method="post" action="/documents/supprimer"><h3>Supprimer ce document ?</h3><p><b data-titre></b><br>Cette action est irréversible.</p><input type="hidden" name="retour" value="{{$r}}"><input type="hidden" name="id"><div class="dialog-actions"><button type="button" class="btn secondaire" data-ferme>Annuler</button><button class="btn rouge">🗑 Supprimer</button></div></form></dialog>
+<dialog id="deplacer"><form method="post" action="/documents/deplacer"><h3>📁 Déplacer vers un dossier</h3><p data-titre></p><input type="hidden" name="retour" value="{{$r}}"><input type="hidden" name="id"><div class="choix-dossier">{{range .Dossiers}}<button name="chantier" value="{{.Nom}}">📁 {{.Nom}}</button>{{else}}<p>Aucun dossier créé.</p>{{end}}</div><div class="dialog-actions"><button type="button" class="btn secondaire" data-ferme>Annuler</button></div></form></dialog>
+{{end}}

@@ -1,0 +1,9 @@
+{{define "impression_carnet"}}<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Carnet {{.P.Nom}}</title><link rel="stylesheet" href="/static/impression.css"></head><body>
+<p class="aide">📱 iPhone : Partager → Imprimer ou Enregistrer en PDF</p>
+<div class="logo"><b>BONNA TP</b><small>{{.Le}}</small></div><h1>📘 CARNET DE PLONGÉE — {{maj .P.Nom}}</h1>
+<div class="stats"><div><b>{{.P.Nb}}</b>Plongées</div><div><b>{{num .P.ProfMax}}m</b>Prof. max</div><div><b>{{num1 .P.ProfMoy}}m</b>Prof. moy.</div><div><b>{{num .P.DureeTotale}}</b>Min totales</div></div>
+<h2>REGISTRE DES PLONGÉES</h2><table class="carnet"><thead><tr><th>N°<th>Date<th>Site<th>Prof.<th>Tps fond<th>Durée<th>Paliers<th>Gaz<th>Méthode</tr></thead><tbody>
+{{range $i, $x := .P.Chronologique}}<tr><td class="c">{{plus1 $i}}<td>{{.Date}}<td>{{.Site}}<td class="c"><b>{{num .Prof}} m</b><td class="c">{{or .TpsFond "—"}}<td class="c">{{or .Duree "—"}}<td>{{.Paliers}}<td>{{or .Gaz "—"}}<td>{{or .Methode "—"}}</tr>{{end}}
+<tr class="total"><td colspan="3">TOTAL :<td colspan="6">{{.P.Nb}} plongée{{if gt .P.Nb 1}}s{{end}} · {{num .P.DureeTotale}} min totales</tr></tbody></table>
+<div class="note">Ce carnet de plongée a été généré automatiquement depuis l'application BONNA TP — Formulaires Terrain. Il récapitule l'ensemble des plongées enregistrées dans les Fiches de Sécurité pour ce plongeur.</div>
+<script>addEventListener("load", () => print())</script></body></html>{{end}}

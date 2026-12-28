@@ -1,0 +1,27 @@
+{{define "page"}}<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BONNA TP">
+<meta name="theme-color" content="#1a3a6e">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<link rel="stylesheet" href="/static/style.css">
+<title>{{if .Test}}TEST — {{end}}BONNA TP — Formulaires Terrain</title>
+</head>
+<body>
+<header>
+  <div class="logo-ligne"><span class="logo">BONNA TP</span> <b>Formulaires Terrain</b>
+    {{if .Test}}<span class="mode-test">MODE TEST</span>{{end}}</div>
+  <div class="sous-titre">Gestion sécurité hyperbare</div>
+</header>
+<nav>{{$o := .Onglet}}{{range .Onglets}}<a href="/{{.ID}}" data-page="{{.ID}}"{{if eq .ID $o}} class="actif" aria-current="page"{{end}}><small>{{.Num}}</small>{{.Libelle}}</a>{{end}}</nav>
+<main{{if .Auto}} data-auto{{end}}>{{template "contenu" .C}}</main>
+<div id="toast" role="status"{{if not .Message}} hidden{{end}}>{{.Message}}</div>
+<script src="/static/app.js"></script>
+</body>
+</html>{{end}}

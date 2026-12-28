@@ -1,0 +1,14 @@
+{{define "contenu"}}{{$p := .}}
+<div class="info"><b>Facteur C2P — Travaux subaquatiques</b><br>Seuil : 60 plongées/an à profondeur ≥ 12 m (décret n°2015-1888).<br>Le compteur repart à zéro chaque 1er janvier (décompte par année civile).
+<form class="annee"><label>Année : <select name="annee" data-envoi>{{range .Annees}}<option value="{{.}}"{{if eq . $p.Annee}} selected{{end}}>{{.}}{{if eq . $p.Courante}} (en cours){{end}}</option>{{end}}</select></label></form></div>
+<div class="chiffres">
+<div class="orange"><small>Total plongées ≥12m</small><b>{{len .Plongees}}</b></div>
+<div class="bleu"><small>Plongeurs</small><b>{{len .Plongeurs}}</b></div>
+<div class="vert"><small>Prof. moyenne</small><b>{{if .Plongees}}{{num1 .ProfMoy}}m{{else}}—{{end}}</b></div>
+<div class="rouge"><small>Seuil atteint</small><b>{{.NbSeuil}}</b></div></div>
+{{range .Plongeurs}}<section class="carte corps plongeur {{.Etat}}"><div class="plongeur-titre"><b>🤿 {{.Nom}}</b><span class="badge">{{if eq .Etat "alerte"}}⚠ SEUIL ATTEINT{{else if eq .Etat "proche"}}→ Proche{{else}}✓ OK{{end}}</span></div>
+<div class="compteur"><b>{{.Nb}}</b> / 60</div><progress max="100" value="{{.Pourcent}}"></progress>
+<p class="note">Prof. moy. <b>{{num1 .ProfMoy}}m</b> · Tps fond <b>{{num .FondTotal}} min</b></p>
+<details id="p-{{.Nom}}"><summary>{{.Nb}} plongée{{if gt .Nb 1}}s{{end}}</summary>{{range .Plongees}}<div class="plongee"><span class="prof">{{num .Prof}}m</span><div>{{.Site}}<small>{{.Date}}{{with .TpsFond}} · {{.}} min{{end}}</small></div></div>{{end}}</details></section>
+{{else}}<div class="vide"><div class="grand">🤿</div><p>Aucune plongée ≥ 12 m en {{.Annee}}. Sauvegardez des Fiches de Sécurité.</p></div>{{end}}
+{{if .Plongees}}<a class="btn primaire" href="/penibilite.xlsx?annee={{.Annee}}">📊 Export Excel</a>{{end}}{{end}}

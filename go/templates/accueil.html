@@ -1,0 +1,47 @@
+{{define "contenu"}}{{$d := .D}}
+<form method="post" action="/api/accueil" data-type="accueil" data-edition="{{.Edition}}" autocomplete="off">
+{{template "debut-formulaire" .}}
+<section class="carte"><h2>Identification</h2><div class="corps">
+{{template "texte" champ "chantier" "Chantier" $d.Chantier ""}}
+{{template "date" champ "date" "Date accueil" $d.Date ""}}
+{{template "texte" champ "nom" "Nom" $d.Nom ""}}
+{{template "texte" champ "prenom" "Prénom" $d.Prenom ""}}
+{{template "pastilles" choix "typeSalarie" "Type de salarié" $d.TypeSalarie "" (liste "salarieAccueil")}}
+<p class="info">Cet Accueil Sécurité Renforcé est destiné au personnel ne connaissant pas ou mal nos <b>Risques Métiers</b>. Les risques liés au contexte de travail sont vus dans l'Accueil QSE Terrain (fiche 042_QSE_FO).</p>
+</div></section>
+
+<h2 class="partie"><span>PARTIE 1</span> Accueil &amp; présentation des risques</h2>
+<section class="carte"><h2>A. Présentation des risques et mesures de prévention</h2><div class="corps">
+{{template "liste-coches" dict "nom" "risques" "v" $d.Risques "items" (liste "accueilRisques")}}
+<figure><figcaption>Illustration — Identifiez les risques et mesures de prévention</figcaption><img src="/static/risques-vierge.jpg" alt="Schéma des risques à compléter"><small>La correction de ce schéma se trouve en Partie 2.</small></figure>
+{{template "zone" champ "risquesTexte" "Risques identifiés et mesures de prévention (vos observations)" $d.RisquesTexte "Notez ici, pour chaque numéro du schéma, le risque identifié et la mesure de prévention associée…"}}
+</div></section>
+<section class="carte"><h2>B. Engagements santé &amp; sécurité au travail du salarié</h2><div class="corps">
+<p class="note">Le chef de chantier / atelier devient, pour la durée de l'intervention, le tuteur du salarié et l'accompagne dans l'apprentissage des engagements sécurité décrits ci-dessous.</p>
+{{template "liste-coches" dict "nom" "engagements" "v" $d.Engagements "items" (liste "engagements")}}
+{{template "date" champ "dateSign" "Date accueil (visa)" $d.DateSign ""}}
+{{template "texte" champ "chefNom" "Nom Chef de chantier / Atelier" $d.ChefNom ""}}
+{{template "texte" champ "salNom" "Nom Salarié" $d.SalNom ""}}
+{{template "signature" champ "sigChefAccueil" "Visa Chef de chantier / Atelier" $d.SigChefAccueil ""}}
+{{template "signature" champ "sigSalarieAccueil" "Visa Salarié" $d.SigSalarieAccueil ""}}
+</div></section>
+
+<h2 class="partie"><span>PARTIE 2</span> Correction &amp; évaluation après 1 semaine</h2>
+<section class="carte"><h2>Risques et mesures de prévention — éléments de correction</h2><div class="corps">
+<p class="note">À découper selon les pointillés, scanner ou photographier, et transmettre la partie évaluation ci-dessous à la correspondante QSE.</p>
+<figure><img src="/static/risques-correction.jpg" alt="Schéma des risques, correction"></figure>
+<p class="note" id="rappel-observations" hidden>Vos observations (Partie 1) : <span></span></p>
+</div></section>
+<section class="carte"><h2>C. Évaluation après 1 semaine</h2><div class="corps">
+<div class="defile"><table class="evaluation"><thead><tr><th>Critère</th>{{range liste "evaluation"}}<th>{{.Libelle}}</th>{{end}}</tr></thead><tbody>
+{{range $i, $l := liste "evaluations"}}<tr><td>{{$l}}</td>{{range liste "evaluation"}}<td><input type="radio" name="evaluation.{{$i}}" value="{{.Valeur}}" aria-label="{{$l}} : {{.Libelle}}"{{if eq ($d.Evaluation.A $i) .Valeur}} checked{{end}}></td>{{end}}</tr>
+{{end}}</tbody></table></div>
+{{template "pastilles" choix "continuer" "Souhaitez-vous continuer / reprendre cette personne ?" $d.Continuer "" (liste "ouiNon")}}
+{{template "date" champ "dateEval" "Date évaluation" $d.DateEval ""}}
+{{template "texte" champ "chefNomEval" "Nom Chef de chantier" $d.ChefNomEval ""}}
+{{template "texte" champ "salNomEval" "Nom Salarié" $d.SalNomEval ""}}
+{{template "signature" champ "sigChefEval" "Visa Chef de chantier" $d.SigChefEval ""}}
+{{template "signature" champ "sigSalarieEval" "Visa Salarié" $d.SigSalarieEval ""}}
+</div></section>
+{{template "actions" .}}
+</form>{{template "modale-signature"}}{{end}}

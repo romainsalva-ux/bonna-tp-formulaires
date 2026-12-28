@@ -1,0 +1,56 @@
+{{define "f"}}<div class="f"><b>{{.l}} :</b><span>{{.v}}{{if .v}}{{with .u}} {{.}}{{end}}{{end}}</span></div>{{end}}
+{{define "visa"}}<div><b>{{.l}} : {{.nom}}</b>{{with .date}} <small>{{.}}</small>{{end}}<div class="visa">{{with image .sig}}<img src="{{.}}" alt="">{{end}}</div></div>{{end}}
+{{define "ouinon"}}{{$v := .v}}<table><thead><tr><th>Élément<th class="c">Oui<th class="c">Non</tr></thead><tbody>{{range $i, $l := .items}}{{$x := $v.A $i}}<tr><td>{{$l}}<td class="c">{{if eq $x "oui"}}☑{{else}}☐{{end}}<td class="c">{{if eq $x "non"}}☑{{else}}☐{{end}}</tr>{{end}}</tbody></table>{{end}}
+{{define "controle"}}<tr><td>{{.l}}<td class="c">{{if eq (print .v) "oui"}}☑{{else}}☐{{end}}<td class="c">{{if eq (print .v) "non"}}☑{{else}}☐{{end}}</tr>{{end}}
+
+{{define "imp-securite"}}<h1>FICHE DE SÉCURITÉ</h1><div class="g2">
+{{template "f" dict "l" "Date" "v" .Date}}{{template "f" dict "l" "Site" "v" .Site}}
+{{template "f" dict "l" "Semaine N°" "v" .Semaine}}{{template "f" dict "l" "Plongée N°" "v" .PlongeeNum}}
+{{template "f" dict "l" "Méthode" "v" .Methode}}{{template "f" dict "l" "Classe" "v" .Classe}}
+{{template "f" dict "l" "Mélange" "v" .Melange}}{{template "f" dict "l" "Support" "v" .Support}}
+{{template "f" dict "l" "État mer" "v" .EtatMer}}{{template "f" dict "l" "Altitude" "v" .Altitude "u" "m"}}
+{{template "f" dict "l" "Vent" "v" .Vent "u" "Bf"}}{{template "f" dict "l" "Houle" "v" .Houle "u" "m"}}
+{{template "f" dict "l" "Courant" "v" .Courant}}{{template "f" dict "l" "Visibilité" "v" .Visibilite "u" "m"}}
+{{template "f" dict "l" "Temps" "v" .Temps}}{{template "f" dict "l" "T° eau" "v" .TempEau "u" "°C"}}</div>
+<h2>Équipe — Données de plongée</h2><table><thead><tr><th>OP<th>Équipe<th>Interv.<th>H.imm.<th>Prof.<th>Tps fond<th>12m<th>9m<th>6m<th>3m<th>H.sortie<th>Durée</tr></thead><tbody>
+{{range lignes .Operateurs false}}<tr><td>OP{{.Num}}<td>{{.Equipe}}<td>{{.Intervalle}}<td>{{.HeureImm}}<td>{{.Prof}}<td>{{.TpsFond}}<td>{{.P12}}<td>{{.P9}}<td>{{.P6}}<td>{{.P3}}<td>{{.Sortie}}<td>{{.Duree}}</tr>{{end}}</tbody></table>
+<h2>Pressions &amp; rôles</h2><table><thead><tr><th>OP<th>Air pr.D<th>Air pr.F<th>Aux.D<th>Aux.F<th>Btl.<th>Aide<th>Secours<th>Surv.<th>COH</tr></thead><tbody>
+{{range lignes .Operateurs false}}<tr><td>OP{{.Num}}<td>{{.AirDebut}}<td>{{.AirFin}}<td>{{.AuxDebut}}<td>{{.AuxFin}}<td>{{.Btl}}<td>{{.Aide}}<td>{{.Secours}}<td>{{.Surv}}<td>{{.Coh}}</tr>{{end}}</tbody></table>
+<h2>Matériel</h2><div class="cadre"><b>Casques :</b> {{.Casques.Joindre " ; "}}<br><b>Tableau gaz :</b> {{.TableauGaz}}</div>
+<h2>Observations</h2><div class="cadre">{{.Observations}}</div>{{end}}
+
+{{define "imp-notice"}}<h1>NOTICE DE POSTE HYPERBARE — 035_QSE_FO</h1><div class="g2">
+{{template "f" dict "l" "Chantier" "v" .Chantier}}{{template "f" dict "l" "Poste" "v" .Poste}}
+{{template "f" dict "l" "Date arrivée" "v" .DateArrivee}}{{template "f" dict "l" "Date départ" "v" .DateDepart}}
+{{template "f" dict "l" "Nom" "v" .Nom}}{{template "f" dict "l" "Prénom" "v" .Prenom}}
+{{template "f" dict "l" "Type salarié" "v" .TypeSalarie}}{{template "f" dict "l" "Profondeur max" "v" .Profondeur "u" "m"}}
+{{template "f" dict "l" "Type plongée" "v" (.PlongeeType.Joindre ", ")}}{{template "f" dict "l" "Support" "v" (.SupportType.Joindre ", ")}}
+{{template "f" dict "l" "Gaz fond" "v" (.GazFond.Joindre ", ")}}{{template "f" dict "l" "Gaz palier" "v" (.GazPalier.Joindre ", ")}}</div>
+{{$c := liste "controles"}}<h2>Contrôles préalables</h2><table><thead><tr><th>Élément<th class="c">Oui<th class="c">Non</tr></thead><tbody>
+{{template "controle" dict "l" (index $c 0) "v" .Ctrl1}}{{template "controle" dict "l" (index $c 1) "v" .Ctrl2}}{{template "controle" dict "l" (index $c 2) "v" .Ctrl3}}</tbody></table>
+<h2>Formation au poste de travail</h2>{{template "ouinon" dict "v" .Formation "items" (liste "formation")}}
+<h2>Risques et moyens de prévention</h2>{{template "ouinon" dict "v" .Risques "items" (liste "noticeRisques")}}
+<h2>Définition de fonction</h2>{{template "ouinon" dict "v" .Definition "items" (liste "definition")}}
+<h2>Commentaires</h2><div class="cadre">{{.Commentaires}}</div>
+<h2>Signatures</h2><div class="g2">{{template "visa" dict "l" "Responsable" "nom" .RespNom "date" .DateSign "sig" .SigResponsable}}{{template "visa" dict "l" "Salarié" "nom" .SalNom "date" "" "sig" .SigSalarie}}</div>{{end}}
+
+{{define "imp-accueil"}}{{$d := .}}<h1>043_QSE_FO — ACCUEIL QSE RENFORCÉ — P.1/2</h1><div class="g2">
+{{template "f" dict "l" "Chantier" "v" .Chantier}}{{template "f" dict "l" "Date accueil" "v" .Date}}
+{{template "f" dict "l" "Nom" "v" .Nom}}{{template "f" dict "l" "Prénom" "v" .Prenom}}</div>
+<div>{{$t := print .TypeSalarie}}{{range (choix "" "" .TypeSalarie "" (liste "salarieAccueil")).Options}}<div class="chk">{{if eq .Valeur $t}}☑{{else}}☐{{end}} {{.Libelle}}</div>{{end}}</div>
+<h2>A. Présentation des risques</h2>{{range $i, $l := liste "accueilRisques"}}<div class="chk">{{if $d.Risques.A $i}}☑{{else}}☐{{end}} {{$l}}</div>{{end}}
+<img class="schema" src="/static/risques-vierge.jpg" alt=""><div class="cadre">{{.RisquesTexte}}</div>
+<h2>B. Engagements santé &amp; sécurité</h2><div class="g2 serre">{{range $i, $l := liste "engagements"}}<div class="chk">{{if $d.Engagements.A $i}}☑{{else}}☐{{end}} {{$l}}</div>{{end}}</div>
+<div class="g2">{{template "visa" dict "l" "Chef" "nom" .ChefNom "date" .DateSign "sig" .SigChefAccueil}}{{template "visa" dict "l" "Salarié" "nom" .SalNom "date" "" "sig" .SigSalarieAccueil}}</div>
+<div class="saut"></div><h1>043_QSE_FO — ACCUEIL QSE RENFORCÉ — P.2/2</h1><p>{{.Nom}} {{.Prenom}}</p>
+<h2>Correction — Risques &amp; mesures de prévention</h2><img class="schema" src="/static/risques-correction.jpg" alt="">
+<h2>C. Évaluation après 1 semaine</h2><table><thead><tr><th>Critère{{range liste "evaluation"}}<th class="c">{{.Libelle}}{{end}}</tr></thead><tbody>
+{{range $i, $l := liste "evaluations"}}<tr><td>{{$l}}{{range liste "evaluation"}}<td class="c">{{if eq ($d.Evaluation.A $i) .Valeur}}●{{else}}○{{end}}{{end}}</tr>{{end}}</tbody></table>
+{{template "f" dict "l" "Reconduire" "v" .Continuer}}
+<div class="g2">{{template "visa" dict "l" "Chef" "nom" .ChefNomEval "date" .DateEval "sig" .SigChefEval}}{{template "visa" dict "l" "Salarié" "nom" .SalNomEval "date" "" "sig" .SigSalarieEval}}</div>{{end}}
+
+{{define "impression"}}<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Titre}}</title><link rel="stylesheet" href="/static/impression.css"></head><body>
+<p class="aide">📱 iPhone : Partager → Imprimer ou Enregistrer en PDF</p>
+{{$le := .Le}}{{range $i, $x := .Docs}}{{if $i}}<div class="saut"></div>{{end}}<div class="logo"><b>BONNA TP</b><small>{{$le}}</small></div>
+{{if eq .Type "securite"}}{{template "imp-securite" .D}}{{else if eq .Type "notice"}}{{template "imp-notice" .D}}{{else}}{{template "imp-accueil" .D}}{{end}}{{end}}
+<script>addEventListener("load", () => print())</script></body></html>{{end}}

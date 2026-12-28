@@ -1,0 +1,37 @@
+{{define "contenu"}}{{$d := .D}}
+<form method="post" action="/api/notice" data-type="notice" data-edition="{{.Edition}}" autocomplete="off">
+{{template "debut-formulaire" .}}
+<section class="carte"><h2>Identification</h2><div class="corps">
+{{template "texte" champ "chantier" "Chantier" $d.Chantier ""}}
+{{template "date" champ "dateArrivee" "Date d'arrivée" $d.DateArrivee ""}}
+{{template "texte" champ "nom" "Nom" $d.Nom ""}}
+{{template "date" champ "dateDepart" "Date de départ" $d.DateDepart ""}}
+{{template "texte" champ "prenom" "Prénom" $d.Prenom ""}}
+{{template "texte" champ "poste" "Poste" $d.Poste ""}}
+{{template "pastilles" choix "typeSalarie" "Type de salarié" $d.TypeSalarie "" (liste "salarieNotice")}}
+</div></section>
+<section class="carte"><h2>Contrôles préalables</h2><div class="corps">{{$c := liste "controles"}}
+{{template "ouinon" champ "ctrl1" (index $c 0) $d.Ctrl1 ""}}
+{{template "ouinon" champ "ctrl2" (index $c 1) $d.Ctrl2 ""}}
+{{template "ouinon" champ "ctrl3" (index $c 2) $d.Ctrl3 ""}}
+</div></section>
+<section class="carte"><h2>Formation au poste de travail</h2><div class="corps">{{template "liste-ouinon" dict "nom" "formation" "v" $d.Formation "items" (liste "formation")}}</div></section>
+<section class="carte"><h2>Risques et moyens de prévention</h2><div class="corps">{{template "liste-ouinon" dict "nom" "risques" "v" $d.Risques "items" (liste "noticeRisques")}}</div></section>
+<section class="carte"><h2>Définition de fonction</h2><div class="corps">{{template "liste-ouinon" dict "nom" "definition" "v" $d.Definition "items" (liste "definition")}}</div></section>
+<section class="carte"><h2>Plongée — détails techniques</h2><div class="corps">
+{{template "multiples" multi "supportType" "Type de support" $d.SupportType "" (liste "support")}}
+{{template "nombre" champ "profondeur" "Profondeur max (m)" $d.Profondeur ""}}
+{{template "multiples" multi "plongeeType" "Type de plongée" $d.PlongeeType "" (liste "plongee")}}
+{{template "multiples" multi "gazFond" "Gaz fond" $d.GazFond "" (liste "gazFond")}}
+{{template "multiples" multi "gazPalier" "Gaz palier" $d.GazPalier "orange" (liste "gazPalier")}}
+</div></section>
+<section class="carte"><h2>Signatures</h2><div class="corps">
+{{template "texte" champ "respNom" "Nom Responsable" $d.RespNom ""}}
+{{template "texte" champ "salNom" "Nom Salarié" $d.SalNom ""}}
+{{template "date" champ "dateSign" "Date" $d.DateSign ""}}
+{{template "zone" champ "commentaires" "Commentaires (si NON coché)" $d.Commentaires ""}}
+{{template "signature" champ "sigResponsable" "Signature Responsable" $d.SigResponsable ""}}
+{{template "signature" champ "sigSalarie" "Signature Salarié" $d.SigSalarie ""}}
+</div></section>
+{{template "actions" .}}
+</form>{{template "modale-signature"}}{{end}}

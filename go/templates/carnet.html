@@ -1,0 +1,6 @@
+{{define "contenu"}}
+<div class="info"><b>📘 Carnet de plongée individuel</b><br>Touchez 📄 PDF ou 📊 Excel pour exporter le carnet d'un plongeur.</div>
+{{range .}}<section class="carte corps plongeur"><div class="plongeur-titre"><b>🤿 {{.Nom}}</b><span class="exports"><a class="btn primaire" href="/carnet/imprimer?nom={{.Nom}}" target="_blank">📄 PDF</a><a class="btn succes" href="/carnet.xlsx?nom={{.Nom}}">📊 Excel</a></span></div>
+<details id="c-{{.Nom}}"><summary><b>{{.Nb}}</b> plongée{{if gt .Nb 1}}s{{end}} · Total <b>{{num .DureeTotale}} min</b> · Max <b>{{num .ProfMax}} m</b></summary>
+{{range .Plongees}}<div class="plongee"><span class="prof">{{num .Prof}} m</span><div>{{.Site}}<small>{{.Date}}</small><small>Total : <b>{{or .Duree "—"}} min</b> · Fond : <b>{{or .TpsFond "—"}} min</b> · Gaz : <b>{{or .Gaz "—"}}</b></small><small>Paliers : <b>{{.Paliers}}</b></small></div></div>{{end}}</details></section>
+{{else}}<div class="vide"><div class="grand">📘</div><p>Aucune plongée enregistrée.</p></div>{{end}}{{end}}

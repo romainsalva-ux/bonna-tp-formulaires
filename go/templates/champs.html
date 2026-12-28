@@ -1,0 +1,43 @@
+{{define "texte"}}<label class="champ"><span>{{.Libelle}}</span><input name="{{.Nom}}" value="{{.Valeur}}" placeholder="{{.Aide}}" autocomplete="off"></label>{{end}}
+{{define "date"}}<label class="champ"><span>{{.Libelle}}</span><input type="date" name="{{.Nom}}" value="{{.Valeur}}"></label>{{end}}
+{{define "nombre"}}<label class="champ"><span>{{.Libelle}}</span><input inputmode="decimal" name="{{.Nom}}" value="{{.Valeur}}" autocomplete="off"></label>{{end}}
+{{define "zone"}}<label class="champ"><span>{{.Libelle}}</span><textarea name="{{.Nom}}" placeholder="{{.Aide}}">{{.Valeur}}</textarea></label>{{end}}
+
+{{define "select"}}<label class="champ"><span>{{.Libelle}}</span><select name="{{.Nom}}"><option value="">{{or .Aide "Sélectionner…"}}</option>
+{{- $v := print .Valeur}}{{range .Options}}<option value="{{.Valeur}}"{{if eq .Valeur $v}} selected{{end}}>{{.Libelle}}</option>{{end}}</select></label>{{end}}
+
+{{define "pastilles"}}<fieldset class="champ"><legend>{{.Libelle}}</legend><div class="pastilles">
+{{- $v := print .Valeur}}{{$n := .Nom}}{{range .Options}}<label class="pastille"><input type="radio" name="{{$n}}" value="{{.Valeur}}"{{if eq .Valeur $v}} checked{{end}}>{{.Libelle}}</label>{{end}}</div></fieldset>{{end}}
+
+{{define "multiples"}}<fieldset class="champ"><legend>{{.Libelle}}</legend><div class="pastilles{{if .Aide}} {{.Aide}}{{end}}">
+{{- $v := .Valeurs}}{{$n := .Nom}}{{range .Options}}<label class="pastille"><input type="checkbox" name="{{$n}}" value="{{.Valeur}}"{{if $v.Contient .Valeur}} checked{{end}}>{{.Libelle}}</label>{{end}}</div></fieldset>{{end}}
+
+{{define "ouinon"}}<div class="ligne-choix"><span>{{.Libelle}}</span>
+<label class="oui"><input type="radio" name="{{.Nom}}" value="oui"{{if eq (print .Valeur) "oui"}} checked{{end}}> Oui</label>
+<label class="non"><input type="radio" name="{{.Nom}}" value="non"{{if eq (print .Valeur) "non"}} checked{{end}}> Non</label></div>{{end}}
+
+{{define "liste-ouinon"}}{{$n := .nom}}{{$v := .v}}{{range $i, $l := .items}}<div class="ligne-choix"><span>{{$l}}</span>
+<label class="oui"><input type="radio" name="{{$n}}.{{$i}}" value="oui"{{if eq ($v.A $i) "oui"}} checked{{end}}> Oui</label>
+<label class="non"><input type="radio" name="{{$n}}.{{$i}}" value="non"{{if eq ($v.A $i) "non"}} checked{{end}}> Non</label></div>{{end}}{{end}}
+
+{{define "liste-coches"}}{{$n := .nom}}{{$v := .v}}{{range $i, $l := .items}}<label class="ligne-choix"><span>{{$l}}</span><input type="checkbox" name="{{$n}}.{{$i}}" value="1"{{if $v.A $i}} checked{{end}}></label>{{end}}{{end}}
+
+{{define "signature"}}<div class="champ signature" data-signature="{{.Libelle}}"><div class="entete-signature"><span>{{.Libelle}}</span><button type="button" class="lien danger" data-effacer hidden>✕ Effacer</button></div>
+<input type="hidden" name="{{.Nom}}" value="{{image .Valeur}}">
+<button type="button" class="zone-signature" data-signer><img alt="{{.Libelle}}" hidden><span>✍ Appuyez pour signer</span></button></div>{{end}}
+
+{{define "debut-formulaire"}}
+{{if .Edition}}<div class="bandeau-edition">✏️ Mode modification — touchez <b>Modifier</b> pour enregistrer les changements <button type="button" class="lien danger" data-vider>✕ Annuler</button></div>{{end}}
+<div class="ia" data-ia="{{.Type}}"><b><i>⬡</i> REMPLISSAGE ASSISTÉ PAR IA</b>
+<div class="ia-ligne"><input id="ia-texte" aria-label="Description à analyser" maxlength="4000" placeholder="{{if eq .Type "securite"}}Ex : Site Bordeaux, narguilé, 15m, OP1 Jean Dupont…{{else if eq .Type "notice"}}Ex : Chantier Lyon, Jean Dupont, CDI, arrivée le 10 juin…{{else}}Ex : Marie Martin, CDD, chantier Paris…{{end}}"><button type="button" aria-label="Analyser">➤</button></div>
+<p role="status"></p></div>{{end}}
+
+{{define "actions"}}<div class="actions">
+<button type="button" class="btn secondaire" data-vider>🗑 Effacer</button>
+{{if .Edition}}<button type="submit" class="btn succes" value="modifier">✏️ Modifier</button>{{end}}
+<button type="submit" class="btn primaire" value="creer">💾 Sauvegarder</button>
+<button type="submit" class="btn accent" value="pdf" formaction="/imprimer/{{.Type}}" formtarget="_blank">📄 PDF</button>
+</div>{{end}}
+
+{{define "modale-signature"}}<dialog id="signature" class="plein-ecran"><div class="entete"><div><b></b><br><small>Signez dans la zone ci-dessous</small></div><button type="button" data-annuler>Annuler</button></div>
+<canvas></canvas><div class="actions-signature"><button type="button" class="btn secondaire" data-blanc>🗑 Effacer</button><button type="button" class="btn primaire" data-confirmer>✓ Confirmer la signature</button></div></dialog>{{end}}

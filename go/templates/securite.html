@@ -1,0 +1,61 @@
+{{define "role"}}<td><select name="{{.nom}}" data-role aria-label="{{.libelle}}"><option value="">—</option>{{$v := print .v}}{{range rolesOP .v}}<option{{if eq .Valeur $v}} selected{{end}}>{{.Valeur}}</option>{{end}}</select></td>{{end}}
+{{define "case"}}<td><input name="{{.nom}}" value="{{.v}}" aria-label="{{.libelle}}" autocomplete="off"></td>{{end}}
+
+{{define "contenu"}}{{$d := .D}}
+<form method="post" action="/api/securite" data-type="securite" data-edition="{{.Edition}}" autocomplete="off">
+{{template "debut-formulaire" .}}
+<section class="carte"><h2>Informations générales</h2><div class="corps">
+{{template "date" champ "date" "Date" $d.Date ""}}
+{{template "texte" champ "site" "Site" $d.Site "Nom du site"}}
+{{template "texte" champ "semaine" "Semaine N°" $d.Semaine ""}}
+{{template "texte" champ "plongeeNum" "Plongée N°" $d.PlongeeNum ""}}
+{{template "pastilles" choix "methode" "Méthode utilisée" $d.Methode "" (liste "methode")}}
+{{template "pastilles" choix "classe" "Classe" $d.Classe "" (liste "classe")}}
+{{template "texte" champ "melange" "Mélange utilisé" $d.Melange "Air, Nitrox…"}}
+{{template "texte" champ "support" "Support" $d.Support "Quai, Navire…"}}
+</div></section>
+<section class="carte"><h2>Conditions environnementales</h2><div class="corps">
+{{template "select" choix "etatMer" "État mer / lac / fleuve" $d.EtatMer "Sélectionner un état de mer…" (liste "etatMer")}}
+{{template "nombre" champ "altitude" "Altitude (m)" $d.Altitude ""}}
+{{template "select" choix "vent" "Vent (Bf)" $d.Vent "Force…" (liste "vent")}}
+{{template "nombre" champ "houle" "Houle (m)" $d.Houle ""}}
+{{template "texte" champ "courant" "Courant" $d.Courant "Nd"}}
+{{template "nombre" champ "visibilite" "Visibilité (m)" $d.Visibilite ""}}
+{{template "select" choix "temps" "Temps" $d.Temps "" (liste "temps")}}
+{{template "nombre" champ "tempEau" "T° eau (°C)" $d.TempEau ""}}
+</div></section>
+<section class="carte"><h2>Équipe — Données de plongée</h2><div id="operateurs">
+<div class="defile"><table class="saisie"><thead><tr><th>OP<th>Équipe / Nom<th>Interv.<th>H.imm.<th>Prof.(m)<th>Tps fond<th>12m<th>9m<th>6m<th>3m<th>H.sortie<th>Durée</tr></thead><tbody>
+{{range $i, $o := lignes $d.Operateurs true}}{{$n := print "operateurs." $i "."}}{{$l := print "ligne " (plus1 $i)}}<tr data-ligne="{{$i}}"><th data-op>OP{{$o.Num}}</th>
+{{- template "case" dict "nom" (print $n "equipe") "v" $o.Equipe "libelle" (print "Nom, " $l)}}
+{{- template "case" dict "nom" (print $n "intervalle") "v" $o.Intervalle "libelle" (print "Intervalle, " $l)}}
+{{- template "case" dict "nom" (print $n "heureImm") "v" $o.HeureImm "libelle" (print "Heure d'immersion, " $l)}}
+{{- template "case" dict "nom" (print $n "prof") "v" $o.Prof "libelle" (print "Profondeur, " $l)}}
+{{- template "case" dict "nom" (print $n "tpsFond") "v" $o.TpsFond "libelle" (print "Temps fond, " $l)}}
+{{- template "case" dict "nom" (print $n "p12") "v" $o.P12 "libelle" (print "Palier 12 m, " $l)}}
+{{- template "case" dict "nom" (print $n "p9") "v" $o.P9 "libelle" (print "Palier 9 m, " $l)}}
+{{- template "case" dict "nom" (print $n "p6") "v" $o.P6 "libelle" (print "Palier 6 m, " $l)}}
+{{- template "case" dict "nom" (print $n "p3") "v" $o.P3 "libelle" (print "Palier 3 m, " $l)}}
+{{- template "case" dict "nom" (print $n "sortie") "v" $o.Sortie "libelle" (print "Heure de sortie, " $l)}}
+{{- template "case" dict "nom" (print $n "duree") "v" $o.Duree "libelle" (print "Durée, " $l)}}</tr>
+{{end}}</tbody></table></div>
+<div class="defile"><table class="saisie"><thead><tr><th>OP<th>Air pr.Début<th>Air pr.Fin<th>Air aux.Début<th>Air aux.Fin<th>Pres.btl.<th>Aide Op.<th>Plg.Secours<th>Surveillant<th>COH</tr></thead><tbody>
+{{range $i, $o := lignes $d.Operateurs true}}{{$n := print "operateurs." $i "."}}{{$l := print "ligne " (plus1 $i)}}<tr data-ligne="{{$i}}"><th data-op>OP{{$o.Num}}</th>
+{{- template "case" dict "nom" (print $n "airDebut") "v" $o.AirDebut "libelle" (print "Air principal début, " $l)}}
+{{- template "case" dict "nom" (print $n "airFin") "v" $o.AirFin "libelle" (print "Air principal fin, " $l)}}
+{{- template "case" dict "nom" (print $n "auxDebut") "v" $o.AuxDebut "libelle" (print "Air auxiliaire début, " $l)}}
+{{- template "case" dict "nom" (print $n "auxFin") "v" $o.AuxFin "libelle" (print "Air auxiliaire fin, " $l)}}
+{{- template "case" dict "nom" (print $n "btl") "v" $o.Btl "libelle" (print "Pression bouteille, " $l)}}
+{{- template "role" dict "nom" (print $n "aide") "v" $o.Aide "libelle" (print "Aide opérateur, " $l)}}
+{{- template "role" dict "nom" (print $n "secours") "v" $o.Secours "libelle" (print "Plongeur de secours, " $l)}}
+{{- template "role" dict "nom" (print $n "surv") "v" $o.Surv "libelle" (print "Surveillant, " $l)}}
+{{- template "role" dict "nom" (print $n "coh") "v" $o.Coh "libelle" (print "COH, " $l)}}</tr>
+{{end}}</tbody></table></div></div></section>
+<section class="carte"><h2>Matériel</h2><div class="corps">
+{{with multi "casques" "Casques utilisés" $d.Casques "" (liste "casques")}}<div class="champ" id="casques"><label><span>{{.Libelle}}</span><select data-ajout><option value="">Ajouter un casque…</option>{{range .Options}}<option value="{{.Valeur}}">{{.Libelle}}</option>{{end}}</select></label>
+<div class="etiquettes">{{$v := .Valeurs}}{{range .Options}}<label{{if not ($v.Contient .Valeur)}} hidden{{end}}><input type="checkbox" name="casques" value="{{.Valeur}}"{{if $v.Contient .Valeur}} checked{{end}}>{{.Libelle}}<b aria-hidden="true">✕</b></label>{{end}}</div></div>{{end}}
+{{template "select" choix "tableauGaz" "Tableau gaz" $d.TableauGaz "" (liste "tableauxGaz")}}
+</div></section>
+<section class="carte"><h2>Observations</h2><div class="corps">{{template "zone" champ "observations" "Observations" $d.Observations "Observations particulières…"}}</div></section>
+{{template "actions" .}}
+</form>{{end}}

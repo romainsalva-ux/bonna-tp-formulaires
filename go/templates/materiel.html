@@ -1,0 +1,6 @@
+{{define "usages"}}<section class="carte"><h2>{{.titre}}</h2><table class="usages"><thead><tr><th>Matériel<th>Utilisé<th>Dernier usage</tr></thead><tbody>{{range .l}}<tr{{if not .Nb}} class="jamais"{{end}}><td>{{.Nom}}</td><td><b>{{.Nb}} fois</b></td><td>{{.DernierFR}}</td></tr>{{end}}</tbody></table></section>{{end}}
+{{define "contenu"}}{{$a := .Annee}}
+<div class="info"><b>Statistiques matériel</b><br>Nombre de fiches de sécurité où chaque casque / tableau gaz a été utilisé.
+<form class="annee"><label>Période : <select name="annee" data-envoi><option value="">Toutes les années</option>{{range .Annees}}<option{{if eq . $a}} selected{{end}}>{{.}}</option>{{end}}</select></label></form></div>
+{{template "usages" dict "titre" "🪖 Casques" "l" .Casques}}
+{{template "usages" dict "titre" "🎛️ Tableaux gaz" "l" .TableauxGaz}}{{end}}
