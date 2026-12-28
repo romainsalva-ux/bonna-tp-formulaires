@@ -1868,6 +1868,66 @@ function VuePenibilite({ docs }) {
   );
 }
 
+// ─── STATISTIQUES PLONGÉES PAR ANNÉE ─────────────────────────────────────────
+// Une plongée = un plongeur nommé avec une profondeur (même règle que le carnet).
+// Un jour plongé = une date avec au moins une plongée, quel que soit le nombre de fiches ou de plongeurs.
+function statsPlongeesParAnnee(docs) {
+  const annees = {};
+  docs.filter(d=>d.type==="securite").forEach(fiche=>{
+    const data = fiche.data||{};
+    const nb = (data.operateurs||[]).filter(op=>op&&String(op.equipe||"").trim()&&parseFloat(op.prof)>0).length;
+    if(!nb) return;
+    const date = String(data.date||fiche.date||"").slice(0,10);
+    const valide = /^\d{4}-\d{2}-\d{2}$/.test(date);
+    const an = valide ? date.slice(0,4) : "Sans date";
+    const a = annees[an] || (annees[an] = {plongees:0, jours:new Set()});
+    a.plongees += nb;
+    if(valide) a.jours.add(date);
+  });
+  const lignes = Object.keys(annees).sort().reverse().map(an=>({annee:an, plongees:annees[an].plongees, jours:annees[an].jours.size}));
+  return {
+    lignes,
+    plongees: lignes.reduce((n,l)=>n+l.plongees,0),
+    jours: lignes.reduce((n,l)=>n+l.jours,0),
+  };
+}
+function TableauPlongeesParAnnee({ docs }) {
+  const st = statsPlongeesParAnnee(docs);
+  const num = {textAlign:"center",padding:"7px 6px",fontFamily:"monospace",fontWeight:700};
+  return (
+    <div style={{...s.card,marginBottom:12}}>
+      <div style={{padding:"10px 12px",fontWeight:700,fontSize:14,borderBottom:"1px solid "+C.grayLight}}>🤿 Plongées par année</div>
+      <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+        <thead><tr style={{background:C.blueLight,color:C.blueMid}}>
+          <th style={{textAlign:"left",padding:"6px 10px"}}>Année</th>
+          <th style={{textAlign:"center",padding:"6px 6px"}}>Plongées</th>
+          <th style={{textAlign:"center",padding:"6px 6px"}}>Jours plongés</th>
+        </tr></thead>
+        <tbody>
+          {st.lignes.map(l=>(
+            <tr key={l.annee} style={{borderTop:"1px solid "+C.grayLight}}>
+              <td style={{padding:"7px 10px"}}>{l.annee}</td>
+              <td style={num}>{l.plongees}</td>
+              <td style={num}>{l.annee==="Sans date"?"—":l.jours}</td>
+            </tr>
+          ))}
+          {!st.lignes.length&&<tr><td colSpan={3} style={{padding:"12px 10px",color:C.gray,textAlign:"center"}}>Aucune plongée enregistrée.</td></tr>}
+        </tbody>
+        {st.lignes.length>0&&(
+          <tfoot><tr style={{background:C.blue,color:"#fff",fontWeight:700}}>
+            <td style={{padding:"8px 10px"}}>TOTAL</td>
+            <td style={num}>{st.plongees}</td>
+            <td style={num}>{st.jours}</td>
+          </tr></tfoot>
+        )}
+      </table>
+      <div style={{padding:"8px 12px",fontSize:10,color:C.gray,lineHeight:1.5}}>
+        Une plongée = un plongeur nommé avec une profondeur. Un jour plongé = une date avec au moins une plongée, tous chantiers confondus.
+      </div>
+    </div>
+  );
+}
+
 // ─── VUE STATISTIQUES MATÉRIEL ───────────────────────────────────────────────
 function VueMateriel({ docs }) {
   const anneeCourante = String(new Date().getFullYear());
@@ -1917,6 +1977,7 @@ function VueMateriel({ docs }) {
   );
   return (
     <div style={s.view}>
+      <TableauPlongeesParAnnee docs={docs} />
       <div style={s.infoBanner}>
         <strong>Statistiques matériel</strong><br/>
         Nombre de fiches de sécurité où chaque casque / tableau gaz a été utilisé.
