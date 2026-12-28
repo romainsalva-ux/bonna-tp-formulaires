@@ -7,7 +7,7 @@ L'application en ligne (`../public`, `../api`) n'est pas modifiée.
 
 ## Lancer
 
-Il faut Go 1.25 ou plus récent.
+Il faut Go 1.26 ou plus récent.
 
 ```sh
 cd go
