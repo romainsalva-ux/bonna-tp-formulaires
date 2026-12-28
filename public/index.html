@@ -2208,6 +2208,7 @@ function App() {
   });
   const [syncing,setSyncing]=useState(false);
   const [lastSync,setLastSync]=useState(null);
+  const [erreurBase,setErreurBase]=useState("");
   const [toast,setToast]=useState("");
   const [editingDocId,setEditingDocId]=useState(null);
 
@@ -2222,7 +2223,7 @@ function App() {
     // Attendre que la config soit chargée depuis /api/config
     if(window.__ENV_PROMISE__) await window.__ENV_PROMISE__;
     if(!supabaseReady()){window.__ENV_PROMISE__=window.__loadConfig__();await window.__ENV_PROMISE__;}
-    if(!supabaseReady()){console.warn("Supabase non configuré");return;}
+    if(!supabaseReady()){setErreurBase("réglages de connexion introuvables");return;}
     const num=++numSync.current;
     syncsEnCours.current++;
     try{
@@ -2251,7 +2252,8 @@ function App() {
       Array.from(cache.keys()).forEach(id=>{if(!vus.has(id))cache.delete(id);});
       setDocs(remote);
       setLastSync(new Date());
-    }catch(e){console.error("Sync:",e);}
+      setErreurBase("");
+    }catch(e){console.error("Sync:",e);setErreurBase(e.message);}
     finally{syncsEnCours.current--;if(!syncsEnCours.current)setSyncing(false);}
   };
 
@@ -2270,7 +2272,7 @@ function App() {
       } catch(e) { console.error("Fetch chantiers:", e); }
     };
     fc(); const iv=setInterval(fc,15000); return()=>clearInterval(iv);
-  },[]);
+  },[!erreurBase]); // relire les dossiers dès que la connexion revient
 
   const saveDoc=async(type,data)=>{
     const labels={securite:"Fiche Sécurité",notice:"Notice Poste Hyperbare",accueil:"Accueil QSE Renforcé"};
@@ -2442,6 +2444,12 @@ function App() {
           </button>
         ))}
       </div>
+      {erreurBase&&(
+        <div role="alert" style={{background:"#fdecea",borderBottom:"2px solid "+C.danger,color:C.danger,padding:"10px 14px",fontSize:12,lineHeight:1.5}}>
+          <strong>⚠ Base de données non connectée</strong> ({erreurBase}).<br/>
+          {lastSync?"Les documents affichés ne sont peut-être pas à jour.":"Vos documents ne peuvent pas être affichés."} Aucune sauvegarde n'est possible pour le moment. Nouvel essai automatique toutes les 8 secondes.
+        </div>
+      )}
       {tab==="securite"&&<VueSecurite data={securite} setData={setSecurite} onSave={()=>saveDoc("securite",securite)} onUpdate={()=>updateDoc("securite",securite)} onExportPDF={()=>genPDF("securite",securite)} editingDocId={editingDocId} onClear={()=>{setSecurite(emptySecurite());setEditingDocId(null);}}/>}
       {tab==="notice"&&<VueNotice data={notice} setData={setNotice} onSave={()=>saveDoc("notice",notice)} onUpdate={()=>updateDoc("notice",notice)} onExportPDF={()=>genPDF("notice",notice)} editingDocId={editingDocId} onClear={()=>{setNotice(emptyNotice());setEditingDocId(null);}}/>}
       {tab==="accueil"&&<VueAccueil data={accueil} setData={setAccueil} onSave={()=>saveDoc("accueil",accueil)} onUpdate={()=>updateDoc("accueil",accueil)} onExportPDF={()=>genPDF("accueil",accueil)} editingDocId={editingDocId} onClear={()=>{setAccueil(emptyAccueil());setEditingDocId(null);}}/>}
