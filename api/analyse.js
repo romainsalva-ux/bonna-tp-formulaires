@@ -26,10 +26,14 @@ export default async function handler(req, res) {
         "Content-Type": "application/json",
         "x-api-key": process.env.ANTHROPIC_API_KEY,
         "anthropic-version": "2023-06-01",
+        "anthropic-beta": "server-side-fallback-2026-07-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1000,
+        model: "claude-sonnet-5-6",
+        max_tokens: 8000,
+        output_config: { effort: "low" },
+        // Si le modèle décline à tort, l'API réessaie seule avec un autre
+        fallbacks: "default",
         messages: [{ role: "user", content: prompt }],
       }),
     });
@@ -42,7 +46,11 @@ export default async function handler(req, res) {
     }
 
     const data = await response.json();
-    const text = data.content?.[0]?.text || "{}";
+    if (data.stop_reason !== "end_turn") {
+      return res.status(502).json({ error: "L'analyse n'a pas abouti, reformulez ou réessayez" });
+    }
+    // La réponse peut commencer par un bloc de réflexion : ne garder que le texte
+    const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("") || "{}";
     return res.status(200).json({ text });
 
   } catch (error) {
