@@ -255,6 +255,7 @@ const getSupabaseKey = () => ((window.__ENV__ && window.__ENV__.SUPABASE_KEY) ||
 const supabaseReady = () => !!(window.__ENV__ && window.__ENV__.SUPABASE_URL && window.__ENV__.SUPABASE_KEY);
 
 // ── Supabase helpers ──
+const DELAI_LECTURE = 45000;
 const sbFetch = (path, opts={}) => {
   const base = getSupabaseUrl();
   const key = getSupabaseKey();
@@ -266,7 +267,11 @@ const sbFetch = (path, opts={}) => {
     "Content-Type": "application/json",
   };
   if (prefer) headers["Prefer"] = prefer;
+  // Une lecture bloquée (réseau faible) est abandonnée pour pouvoir réessayer
+  const abandon = new AbortController();
+  if (!opts.method) setTimeout(() => abandon.abort(), DELAI_LECTURE);
   return fetch(base + "/rest/v1" + path, {
+    signal: abandon.signal,
     method: opts.method || "GET",
     headers,
     body: opts.body || undefined,
@@ -291,13 +296,22 @@ const sbExec = async (path, opts={}) => {
 const sbPatch = async (path, body) =>
   (await sbExec(path + "&select=id", { method:"PATCH", prefer:"return=representation", body:JSON.stringify(body) })).json();
 
+const sbLire = async (path) => {
+  const res = await sbExec(path);
+  let lignes;
+  try { lignes = await res.json(); }
+  catch(e) { throw new Error("connexion trop faible"); }
+  if (!Array.isArray(lignes)) throw new Error("réponse invalide");
+  return lignes;
+};
+
 // Lit toutes les lignes, page par page
 const SB_PAGE = 500;
+const PAQUET_FICHES = 20;
 const sbLireTout = async (path) => {
   const lignes = [];
   for (let debut = 0; ; debut += SB_PAGE) {
-    const page = await (await sbExec(path + "&limit=" + SB_PAGE + "&offset=" + debut)).json();
-    if (!Array.isArray(page)) throw new Error("réponse invalide");
+    const page = await sbLire(path + "&limit=" + SB_PAGE + "&offset=" + debut);
     lignes.push(...page);
     if (page.length < SB_PAGE) return lignes;
   }
@@ -2209,6 +2223,7 @@ function App() {
   const [syncing,setSyncing]=useState(false);
   const [lastSync,setLastSync]=useState(null);
   const [erreurBase,setErreurBase]=useState("");
+  const [chargement,setChargement]=useState(null); // premier chargement : {recu,total}
   const [toast,setToast]=useState("");
   const [editingDocId,setEditingDocId]=useState(null);
 
@@ -2233,24 +2248,35 @@ function App() {
       // 2. Contenu des fiches nouvelles ou modifiées uniquement
       const cache=cacheLignes.current;
       const aCharger=index.filter(l=>{const c=cache.get(l.id);return !c||c.saved_at!==l.saved_at;}).map(l=>l.id);
-      for(let i=0;i<aCharger.length;i+=100){
-        const lignes=await(await sbExec("/documents?select=*&id=in.("+aCharger.slice(i,i+100).join(",")+")")).json();
+      const afficher=()=>{
+        const vus=new Set();
+        const remote=[];
+        index.forEach(l=>{
+          const r=cache.get(l.id);
+          if(vus.has(l.id)||!r||!(r.payload||r.type)) return;
+          vus.add(l.id);
+          const b=r.payload||r;
+          // Le dossier fait foi dans la colonne "chantier" : renommer ou déplacer ne modifie pas le contenu de la fiche
+          remote.push({...b,id:r.id||b.id,savedAt:r.saved_at||b.savedAt||"",chantier:l.chantier||b.chantier||"—"});
+        });
+        setDocs(remote);
+      };
+      // Petits paquets : si le réseau coupe, ceux déjà reçus sont gardés et l'essai suivant reprend la suite
+      const premier=!derniereSync.current;
+      const progres=()=>{if(premier&&!derniereSync.current&&aCharger.length){afficher();setChargement({recu:index.filter(l=>cache.has(l.id)).length,total:index.length});}};
+      progres();
+      for(let i=0;i<aCharger.length;i+=PAQUET_FICHES){
+        const lignes=await sbLire("/documents?select=*&id=in.("+aCharger.slice(i,i+PAQUET_FICHES).join(",")+")");
         lignes.forEach(l=>cache.set(l.id,l));
+        setErreurBase("");
+        progres();
       }
       if(num<derniereSync.current) return; // une synchronisation plus récente est déjà affichée
       derniereSync.current=num;
-      const vus=new Set();
-      const remote=[];
-      index.forEach(l=>{
-        const r=cache.get(l.id);
-        if(vus.has(l.id)||!r||!(r.payload||r.type)) return;
-        vus.add(l.id);
-        const b=r.payload||r;
-        // Le dossier fait foi dans la colonne "chantier" : renommer ou déplacer ne modifie pas le contenu de la fiche
-        remote.push({...b,id:r.id||b.id,savedAt:r.saved_at||b.savedAt||"",chantier:l.chantier||b.chantier||"—"});
-      });
-      Array.from(cache.keys()).forEach(id=>{if(!vus.has(id))cache.delete(id);});
-      setDocs(remote);
+      const presents=new Set(index.map(l=>l.id));
+      Array.from(cache.keys()).forEach(id=>{if(!presents.has(id))cache.delete(id);});
+      afficher();
+      setChargement(null);
       setLastSync(new Date());
       setErreurBase("");
     }catch(e){console.error("Sync:",e);setErreurBase(e.message);}
@@ -2444,10 +2470,15 @@ function App() {
           </button>
         ))}
       </div>
+      {chargement&&(
+        <div role="status" style={{background:C.blueLight,color:C.blue,padding:"9px 14px",fontSize:12,fontWeight:600}}>
+          ⏳ Chargement des fiches : {chargement.recu} / {chargement.total} — les listes et les totaux sont encore incomplets
+        </div>
+      )}
       {erreurBase&&(
         <div role="alert" style={{background:"#fdecea",borderBottom:"2px solid "+C.danger,color:C.danger,padding:"10px 14px",fontSize:12,lineHeight:1.5}}>
           <strong>⚠ Base de données non connectée</strong> ({erreurBase}).<br/>
-          {lastSync?"Les documents affichés ne sont peut-être pas à jour.":"Vos documents ne peuvent pas être affichés."} Aucune sauvegarde n'est possible pour le moment. Nouvel essai automatique toutes les 8 secondes.
+          {lastSync||docs.length?"Les documents affichés sont peut-être incomplets ou pas à jour.":"Vos documents ne peuvent pas être affichés."} Aucune sauvegarde n'est possible pour le moment. Nouvel essai automatique toutes les 8 secondes.
         </div>
       )}
       {tab==="securite"&&<VueSecurite data={securite} setData={setSecurite} onSave={()=>saveDoc("securite",securite)} onUpdate={()=>updateDoc("securite",securite)} onExportPDF={()=>genPDF("securite",securite)} editingDocId={editingDocId} onClear={()=>{setSecurite(emptySecurite());setEditingDocId(null);}}/>}
